@@ -1,0 +1,1 @@
+# Cuaderno-Espejos-esf-ricos-C-ncavo-y-convexo-2026
