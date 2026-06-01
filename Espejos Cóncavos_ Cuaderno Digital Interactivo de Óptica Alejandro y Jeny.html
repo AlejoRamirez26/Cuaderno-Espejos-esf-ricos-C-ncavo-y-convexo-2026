@@ -1,0 +1,1393 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="author" content="Oscar Alejandro Ramírez Espinosa, Jeny Maritza Mora Cardona">
+<title>Cuaderno Digital Interactivo — Espejos Cóncavos</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400&family=Lato:wght@300;400;700&family=Kalam:wght@400;700&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.8/dist/contrib/auto-render.min.js" onload="renderMathInElement(document.body);"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<style>
+/* =====================================================
+   VARIABLES
+===================================================== */
+:root {
+  --ink:#1a1a2e; --ink-light:#3d3d5c;
+  --paper:#fdfaf4; --paper-lined:#a8d4f5;
+  --accent:#1a5276; --accent2:#c0392b; --accent3:#1a7a5e;
+  --gold:#d4a017;
+  --font-display:'Playfair Display',Georgia,serif;
+  --font-body:'Lato',sans-serif;
+  --font-hand:'Kalam',cursive;
+  --font-mono:'Fira Code',monospace;
+  --LH:32px; /* line height = grid stripe pitch */
+  --flip:0.75s;
+}
+body.dark-mode {
+  --ink:#e8e0d0; --ink-light:#c0b8a8;
+  --paper:#1e1e2e; --paper-lined:#1a3a5c;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100vh;overflow:hidden;
+  background:#00060f radial-gradient(ellipse at 50% 30%,#001428 0%,#000308 100%);
+  font-family:var(--font-body);color:var(--ink)}
+h1,h2,h3,h4{font-family:var(--font-display);color:var(--ink)}
+
+/* =====================================================
+   LINED-PAPER TEXT ALIGNMENT
+   padding-top must be a multiple of --LH so the first
+   line of text sits exactly on the first blue rule.
+   Every element inside .paper-lined inherits LH=32px.
+===================================================== */
+.paper-lined{
+  background-image:repeating-linear-gradient(
+    transparent,transparent 31px,var(--paper-lined) 31px,var(--paper-lined) 32px);
+  background-attachment:local;
+}
+.paper-lined.page-left::after{
+  content:'';position:absolute;right:46px;top:0;bottom:0;
+  width:2px;background:rgba(255,100,100,.35);pointer-events:none}
+.paper-lined.page-right::after{
+  content:'';position:absolute;left:46px;top:0;bottom:0;
+  width:2px;background:rgba(255,100,100,.35);pointer-events:none}
+/* all children honour the 32-px grid */
+.paper-lined *{line-height:var(--LH)}
+.paper-lined p,.paper-lined li{font-size:.93rem;margin-bottom:0;text-align:justify}
+.paper-lined ul,.paper-lined ol{padding-left:1.4rem}
+.paper-lined h1{font-size:1.45rem;line-height:calc(var(--LH)*1.5);
+  margin:0 0 calc(var(--LH)*.5)}
+.paper-lined h2{font-size:1.08rem;color:var(--accent);
+  margin:0 0 var(--LH)}
+.paper-lined h3{font-size:.95rem;color:var(--ink-light);font-weight:700;
+  margin:var(--LH) 0 0}
+.paper-lined .note-box,.paper-lined .warn-box,
+.paper-lined .ok-box,.paper-lined .formula-box,
+.paper-lined table{margin:calc(var(--LH)*.5) 0 0}
+
+/* non-lined pages */
+.paper-graph p,.paper-plain p,.paper-graph li,.paper-plain li{
+  font-size:.93rem;line-height:1.72;text-align:justify;margin-bottom:.6rem}
+.paper-graph h2,.paper-plain h2{font-size:1.08rem;color:var(--accent);margin:14px 0 8px}
+.paper-graph h3,.paper-plain h3{font-size:.95rem;color:var(--ink-light);font-weight:700;margin:12px 0 5px}
+.paper-graph ul,.paper-plain ul,.paper-graph ol,.paper-plain ol{padding-left:1.4rem}
+
+/* =====================================================
+   SPLASH
+===================================================== */
+#splash{position:fixed;inset:0;z-index:9999;
+  background:linear-gradient(135deg,#00060f 0%,#001428 40%,#000308 100%);
+  display:flex;align-items:center;justify-content:center;flex-direction:column;
+  transition:opacity .8s,visibility .8s}
+#splash.hidden{opacity:0;visibility:hidden;pointer-events:none}
+.splash-inner{text-align:center;padding:40px;border:2px solid var(--gold);
+  border-radius:4px;max-width:560px;width:90%;position:relative;
+  animation:sIn 1s cubic-bezier(.22,1,.36,1) both}
+@keyframes sIn{from{opacity:0;transform:scale(.88) translateY(30px)}to{opacity:1;transform:none}}
+.splash-deco{position:absolute;top:-1px;left:-1px;right:-1px;bottom:-1px;
+  border:8px solid transparent;
+  background:linear-gradient(135deg,#d4a017,transparent 40%,transparent 60%,#d4a017) border-box;
+  -webkit-mask:linear-gradient(#fff 0 0) padding-box,linear-gradient(#fff 0 0);
+  -webkit-mask-composite:destination-out;mask-composite:exclude;
+  border-radius:4px;pointer-events:none}
+.sp-title{font-family:var(--font-display);font-size:2.2rem;font-weight:900;
+  color:var(--gold);line-height:1.2;margin:16px 0 8px;
+  text-shadow:0 2px 20px rgba(212,160,23,.4)}
+.sp-sub{color:#9ab4cc;font-size:.93rem;margin-bottom:18px;line-height:1.5}
+.sp-auth{font-family:var(--font-display);font-style:italic;color:#e8d0a0;font-size:1rem;margin-bottom:4px}
+.sp-year{color:#888;font-size:.85rem;margin-bottom:26px}
+.sp-copy{color:#555;font-size:.73rem;margin-top:18px}
+#btnOpen{background:var(--gold);color:#00060f;border:none;padding:13px 38px;
+  font-family:var(--font-display);font-weight:700;font-size:1.02rem;letter-spacing:1px;
+  border-radius:2px;cursor:pointer;transition:all .3s;
+  box-shadow:0 4px 20px rgba(212,160,23,.3)}
+#btnOpen:hover{background:#e8b820;transform:translateY(-2px);box-shadow:0 8px 30px rgba(212,160,23,.5)}
+
+/* =====================================================
+   TOOLBAR
+===================================================== */
+#toolbar{position:fixed;top:0;left:0;right:0;z-index:500;
+  background:rgba(0,6,15,.92);backdrop-filter:blur(8px);
+  border-bottom:1px solid rgba(212,160,23,.3);
+  display:flex;align-items:center;gap:6px;padding:8px 16px;flex-wrap:wrap}
+.tb-brand{font-family:var(--font-display);color:var(--gold);font-weight:700;
+  font-size:.93rem;margin-right:8px;white-space:nowrap}
+.tb-sep{width:1px;height:24px;background:rgba(255,255,255,.2);margin:0 4px}
+.tb-btn{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);
+  color:#e0d4c0;padding:5px 12px;border-radius:20px;cursor:pointer;
+  font-size:.77rem;font-family:var(--font-body);display:flex;align-items:center;
+  gap:4px;transition:all .2s;white-space:nowrap}
+.tb-btn:hover{background:rgba(212,160,23,.2);border-color:var(--gold);color:var(--gold)}
+.tb-btn.active{background:var(--gold);color:#00060f;border-color:var(--gold)}
+.tb-spacer{flex:1}
+#pbwrap{position:fixed;top:41px;left:0;right:0;height:3px;z-index:499;
+  background:rgba(255,255,255,.05)}
+#pb{height:100%;background:linear-gradient(to right,var(--gold),var(--accent));
+  transition:width .4s;width:10%}
+
+/* =====================================================
+   MAIN BOOK
+===================================================== */
+#main{position:fixed;inset:0;top:44px;display:flex;
+  align-items:center;justify-content:center;padding:20px 20px 70px}
+.nbwrap{position:relative;width:min(90vw,1400px);height:min(82vh,820px)}
+.notebook{width:100%;height:100%;display:flex;position:relative;
+  transform-style:preserve-3d;
+  filter:drop-shadow(0 20px 60px rgba(0,0,0,.7))}
+
+/* SPINE */
+.spine{position:absolute;left:50%;top:0;bottom:0;width:44px;
+  transform:translateX(-50%);
+  background:linear-gradient(to right,#b89060,#f5e8c8,#d4a040,#f5e8c8,#b89060);
+  z-index:20;display:flex;flex-direction:column;
+  justify-content:space-evenly;align-items:center;padding:20px 0;
+  box-shadow:inset 0 0 15px rgba(0,0,0,.3),0 0 10px rgba(0,0,0,.5)}
+.ring{width:46px;height:11px;border-radius:6px;
+  background:linear-gradient(to bottom,#888,#444,#222,#555,#888);
+  box-shadow:0 2px 6px rgba(0,0,0,.6),inset 0 1px 2px rgba(255,255,255,.2)}
+.spine-title{writing-mode:vertical-rl;font-family:var(--font-display);
+  font-size:.63rem;color:#6b4222;letter-spacing:2px;font-weight:700;
+  text-transform:uppercase;user-select:none}
+
+/* PAGES */
+.page-container{flex:1;height:100%;position:relative;
+  transform-style:preserve-3d;perspective:2500px}
+.page{width:50%;height:100%;position:absolute;top:0;
+  /* padding-top = 32px (= LH) so first line lands on first rule */
+  padding:32px 48px 56px;
+  overflow-y:auto;overflow-x:hidden;background-color:var(--paper);
+  backface-visibility:hidden;border-radius:3px;
+  scrollbar-width:thin;scrollbar-color:rgba(150,130,100,.4) transparent}
+.page::-webkit-scrollbar{width:4px}
+.page::-webkit-scrollbar-thumb{background:rgba(150,130,100,.4);border-radius:2px}
+.page-left{left:0;transform-origin:right center;opacity:0;z-index:1;
+  border-right:1px solid rgba(0,0,0,.08);
+  box-shadow:inset -6px 0 20px rgba(0,0,0,.06),-2px 0 8px rgba(0,0,0,.2)}
+.page-right{left:50%;transform-origin:left center;opacity:0;z-index:1;
+  border-left:1px solid rgba(0,0,0,.08);
+  box-shadow:inset 6px 0 20px rgba(0,0,0,.06),2px 0 8px rgba(0,0,0,.2)}
+.page-left.active,.page-right.active{opacity:1;z-index:5}
+.paper-graph{background-color:var(--paper);
+  background-image:linear-gradient(rgba(150,180,220,.3) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(150,180,220,.3) 1px,transparent 1px),
+    linear-gradient(rgba(150,180,220,.12) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(150,180,220,.12) 1px,transparent 1px);
+  background-size:50px 50px,50px 50px,10px 10px,10px 10px}
+.paper-plain{background:var(--paper)}
+/* watermark */
+.page::before{content:'Ramírez Espinosa · Mora Cardona';
+  position:absolute;bottom:50%;left:50%;
+  transform:translate(-50%,50%) rotate(-30deg);
+  font-family:var(--font-display);font-size:1.05rem;
+  color:rgba(100,80,50,.04);white-space:nowrap;pointer-events:none;
+  z-index:0;user-select:none;letter-spacing:2px}
+.pnum{position:absolute;bottom:18px;font-family:var(--font-body);
+  font-size:.78rem;color:rgba(100,80,60,.6);font-style:italic}
+.page-left .pnum{left:26px}.page-right .pnum{right:26px}
+.pfooter{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);
+  font-size:.63rem;color:rgba(100,80,60,.4);white-space:nowrap}
+
+/* FLIP */
+@keyframes fNO{0%{transform:rotateY(0);opacity:1;z-index:10}49%{transform:rotateY(-92deg);opacity:1;z-index:10}50%{transform:rotateY(-92deg);opacity:0;z-index:1}100%{transform:rotateY(-180deg);opacity:0;z-index:1}}
+@keyframes fNI{0%{transform:rotateY(180deg);opacity:0;z-index:1}49%{transform:rotateY(92deg);opacity:0;z-index:1}50%{transform:rotateY(92deg);opacity:1;z-index:10}100%{transform:rotateY(0);opacity:1;z-index:10}}
+@keyframes fPO{0%{transform:rotateY(0);opacity:1;z-index:10}49%{transform:rotateY(92deg);opacity:1;z-index:10}50%{transform:rotateY(92deg);opacity:0;z-index:1}100%{transform:rotateY(180deg);opacity:0;z-index:1}}
+@keyframes fPI{0%{transform:rotateY(-180deg);opacity:0;z-index:1}49%{transform:rotateY(-92deg);opacity:0;z-index:1}50%{transform:rotateY(-92deg);opacity:1;z-index:10}100%{transform:rotateY(0);opacity:1;z-index:10}}
+.aNO{animation:fNO var(--flip) cubic-bezier(.4,0,.2,1) forwards}
+.aNI{animation:fNI var(--flip) cubic-bezier(.4,0,.2,1) forwards}
+.aPO{animation:fPO var(--flip) cubic-bezier(.4,0,.2,1) forwards}
+.aPI{animation:fPI var(--flip) cubic-bezier(.4,0,.2,1) forwards}
+
+/* NAV */
+.nav-btn{position:absolute;bottom:-56px;
+  background:linear-gradient(135deg,#001428,#00060f);color:var(--gold);
+  border:1px solid rgba(212,160,23,.4);padding:10px 28px;border-radius:4px;
+  cursor:pointer;font-family:var(--font-body);font-weight:700;font-size:.83rem;
+  letter-spacing:.5px;transition:all .25s;z-index:100;
+  box-shadow:0 4px 15px rgba(0,0,0,.5)}
+.nav-btn:hover:not(:disabled){background:linear-gradient(135deg,#002450,#001428);
+  border-color:var(--gold);transform:translateY(-2px)}
+.nav-btn:disabled{opacity:.4;cursor:not-allowed;transform:none}
+#btn-prev{left:0}#btn-next{right:0}
+#btn-index{left:50%;transform:translateX(-50%);padding:10px 20px;font-size:.77rem}
+
+/* =====================================================
+   CONTENT COMPONENTS
+===================================================== */
+.page-title{font-size:1.48rem;font-weight:900;color:var(--accent);
+  line-height:calc(var(--LH)*1.5);margin-bottom:calc(var(--LH)*.5);
+  border-bottom:2px solid rgba(26,82,118,.2);padding-bottom:6px}
+.note-box{background:rgba(26,82,118,.08);border-left:4px solid var(--accent);
+  border-radius:0 6px 6px 0;padding:8px 12px;font-size:.86rem;line-height:var(--LH)}
+.warn-box{background:rgba(192,57,43,.08);border-left:4px solid var(--accent2);
+  border-radius:0 6px 6px 0;padding:8px 12px;font-size:.86rem;line-height:var(--LH)}
+.ok-box{background:rgba(26,122,94,.08);border-left:4px solid var(--accent3);
+  border-radius:0 6px 6px 0;padding:8px 12px;font-size:.86rem;line-height:var(--LH)}
+.formula-box{background:rgba(0,0,0,.04);border:1px solid rgba(0,0,0,.1);
+  border-radius:6px;padding:10px 14px;text-align:center;font-size:.98rem;overflow-x:auto}
+.hl {background:rgba(26,82,118,.12);padding:1px 5px;border-radius:3px;
+  color:var(--accent);font-weight:700}
+.hlr{background:rgba(192,57,43,.12);padding:1px 5px;border-radius:3px;
+  color:var(--accent2);font-weight:700}
+.hlg{background:rgba(26,122,94,.12);padding:1px 5px;border-radius:3px;
+  color:var(--accent3);font-weight:700}
+table{width:100%;border-collapse:collapse;font-size:.81rem}
+th{background:rgba(26,82,118,.1);padding:6px 8px;text-align:left;
+  font-weight:700;border-bottom:2px solid rgba(26,82,118,.2)}
+td{padding:5px 8px;border-bottom:1px solid rgba(0,0,0,.07)}
+tr:nth-child(even) td{background:rgba(0,0,0,.025)}
+.svg-illus{width:100%;border-radius:6px;display:block;margin:4px 0}
+.tag{display:inline-block;padding:2px 8px;border-radius:12px;
+  font-size:.73rem;font-weight:700;margin-right:4px}
+.tag-b{background:rgba(26,82,118,.15);color:var(--accent)}
+.tag-r{background:rgba(192,57,43,.15);color:var(--accent2)}
+.tag-g{background:rgba(26,122,94,.15);color:var(--accent3)}
+/* index */
+.ie{display:flex;align-items:baseline;gap:6px;padding:4px 8px;
+  cursor:pointer;border-bottom:1px dotted rgba(0,0,0,.1);
+  transition:background .15s;border-radius:4px;height:var(--LH)}
+.ie:hover{background:rgba(26,82,118,.06)}
+.ie-n{font-family:var(--font-mono);font-size:.7rem;color:var(--accent);
+  font-weight:700;min-width:24px}
+.ie-t{font-size:.86rem;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ie-d{flex:1;border-bottom:2px dotted rgba(0,0,0,.15);margin:0 6px;min-width:10px}
+.ie-p{font-family:var(--font-mono);font-size:.76rem;color:var(--ink-light)}
+
+/* =====================================================
+   SIMULATION SPREAD (identical to reference file)
+   Both p4L and p4R form a single dark "app" surface.
+   p4L  = left dark panel with controls
+   p4R  = right dark surface with canvas
+===================================================== */
+#p4L,#p4R{padding:0!important;overflow:hidden;background:#070d18!important}
+#p4L::before,#p4R::before{display:none}/* hide watermark */
+
+/* grid overlay on right side */
+#p4R::after{content:'';position:absolute;inset:0;pointer-events:none;z-index:0;
+  background-image:linear-gradient(rgba(0,212,255,.025) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(0,212,255,.025) 1px,transparent 1px);
+  background-size:40px 40px}
+
+/* panel inside p4L */
+.sim-panel{width:100%;height:100%;background:#0b1322;
+  border-right:1px solid #182840;padding:10px;overflow-y:auto;
+  display:flex;flex-direction:column;gap:9px}
+.sim-panel::-webkit-scrollbar{width:4px}
+.sim-panel::-webkit-scrollbar-thumb{background:#1e334f;border-radius:2px}
+
+.psec{border:1px solid #182840;border-radius:6px;overflow:hidden}
+.psec-hd{background:#0f1a2e;padding:7px 11px;font-family:var(--font-mono);
+  font-size:9px;letter-spacing:2px;color:#00d4ff;text-transform:uppercase;
+  border-bottom:1px solid #182840;display:flex;align-items:center;gap:6px}
+.psec-hd::before{content:'';width:5px;height:5px;background:#00d4ff;
+  border-radius:50%;box-shadow:0 0 8px #00d4ff}
+.psec-body{padding:10px;display:flex;flex-direction:column;gap:9px}
+.cg{display:flex;flex-direction:column;gap:4px}
+.cl{display:flex;justify-content:space-between;align-items:center}
+.cl span:first-child{font-family:var(--font-mono);font-size:10px;color:#7799bb}
+.cv{font-family:var(--font-mono);font-size:11px;color:#00d4ff;
+  background:rgba(0,212,255,.07);border:1px solid rgba(0,212,255,.15);
+  padding:2px 6px;border-radius:3px;min-width:46px;text-align:right}
+input[type=range]{-webkit-appearance:none;width:100%;height:3px;
+  background:#1e334f;border-radius:2px;outline:none;cursor:pointer}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:13px;
+  height:13px;background:#00d4ff;border-radius:50%;
+  box-shadow:0 0 8px rgba(0,212,255,.5);cursor:pointer}
+.cases{display:flex;flex-direction:column;gap:5px}
+.cbtn{font-family:var(--font-mono);font-size:9px;padding:6px 10px;
+  background:#0f1a2e;border:1px solid #1e334f;color:#7799bb;
+  border-radius:4px;cursor:pointer;letter-spacing:.5px;
+  transition:all .15s;text-align:left}
+.cbtn:hover,.cbtn.active{background:rgba(0,212,255,.07);
+  border-color:#00d4ff;color:#00d4ff}
+.cnum{display:inline-block;width:15px;height:15px;border-radius:50%;
+  background:rgba(0,212,255,.15);text-align:center;line-height:15px;
+  margin-right:6px;font-size:9px}
+.abtn{width:100%;font-family:var(--font-mono);font-size:10px;padding:9px;
+  background:transparent;border:1px solid #1e334f;color:#7799bb;
+  border-radius:4px;cursor:pointer;letter-spacing:1px;
+  transition:all .15s;text-align:center}
+.abtn.green{border-color:#22ffaa;color:#22ffaa}
+.abtn.green:hover{background:rgba(34,255,170,.06)}
+.abtn.yellow{border-color:#ffcc44;color:#ffcc44}
+.abtn.yellow:hover{background:rgba(255,204,68,.06)}
+.abtn.cyan{border-color:#00d4ff;color:#00d4ff}
+.abtn.cyan:hover{background:rgba(0,212,255,.06)}
+.sp-row{display:flex;align-items:center;gap:7px;margin-top:2px}
+.sp-row label{font-family:var(--font-mono);font-size:9px;color:#3a5578;white-space:nowrap}
+.rg{display:flex;flex-direction:column;gap:5px}
+.rr{display:flex;justify-content:space-between;align-items:center;
+  padding:5px 8px;background:#0f1a2e;border-radius:4px;
+  border-left:3px solid #182840}
+.rr.hl2{border-left-color:#00d4ff}
+.rlb{font-family:var(--font-mono);font-size:9px;color:#7799bb}
+.rvl{font-family:var(--font-mono);font-size:11px;font-weight:700;color:#ddeeff}
+.tbadge{padding:7px 10px;border-radius:4px;font-family:var(--font-mono);
+  font-size:10px;letter-spacing:1px;text-align:center;border:1px solid;transition:all .3s}
+.tbadge.real{background:rgba(255,85,102,.07);border-color:rgba(255,85,102,.3);color:#ff5566}
+.tbadge.virtual{background:rgba(170,136,255,.07);border-color:rgba(170,136,255,.3);color:#aa88ff}
+.tbadge.inf{background:rgba(255,204,68,.07);border-color:rgba(255,204,68,.3);color:#ffcc44}
+#explanation{background:rgba(0,212,255,.03);border:1px solid rgba(0,212,255,.08);
+  border-radius:4px;padding:9px;font-family:var(--font-mono);
+  font-size:9px;color:#7799bb;line-height:1.6}
+
+/* right canvas area */
+.sim-main{position:relative;z-index:1;width:100%;height:100%;
+  display:flex;flex-direction:column}
+.sim-header{height:46px;padding:0 18px;border-bottom:1px solid #182840;
+  background:linear-gradient(180deg,rgba(0,212,255,.05) 0%,transparent 100%);
+  display:flex;align-items:center;gap:14px;flex-shrink:0}
+.sim-badge{font-family:var(--font-mono);font-size:9px;letter-spacing:3px;
+  color:#00d4ff;background:rgba(0,212,255,.07);
+  border:1px solid rgba(0,212,255,.18);padding:3px 9px;border-radius:2px}
+.sim-title{font-size:17px;font-weight:800;letter-spacing:-.5px;
+  color:#ddeeff;font-family:var(--font-display)}
+.sim-title span{color:#00d4ff}
+.sim-sub{font-family:var(--font-mono);font-size:10px;color:#3a5578;margin-left:auto}
+.cv-wrap{flex:1;padding:10px;min-height:0}
+#cv{border:1px solid #182840;border-radius:8px;background:#0a1628;
+  width:100%;height:100%;display:block;
+  box-shadow:0 0 40px rgba(0,0,0,.5)}
+
+/* =====================================================
+   SEARCH / NOTES / TIMER / CHATBOT
+===================================================== */
+#searchOverlay{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:800;
+  display:none;align-items:center;justify-content:center}
+#searchOverlay.open{display:flex}
+.search-box{background:var(--paper);border-radius:8px;padding:24px;
+  width:min(500px,90vw);box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.search-box h3{margin-bottom:10px;font-family:var(--font-display)}
+#searchInput{width:100%;padding:10px 14px;border:2px solid rgba(26,82,118,.3);
+  border-radius:6px;font-family:var(--font-body);font-size:1rem;outline:none}
+#searchInput:focus{border-color:var(--accent)}
+#searchResults{margin-top:12px;max-height:300px;overflow-y:auto}
+.sr{padding:10px 12px;border-radius:4px;cursor:pointer;
+  border-left:3px solid transparent;margin-bottom:4px;font-size:.88rem}
+.sr:hover{background:rgba(26,82,118,.1);border-left-color:var(--accent)}
+.sr-pg{font-size:.73rem;color:#888;margin-top:2px}
+
+#notesPanel{position:fixed;right:0;top:44px;bottom:0;width:260px;
+  background:#fef9e7;border-left:1px solid rgba(212,160,23,.4);
+  transform:translateX(100%);transition:transform .3s;z-index:400;
+  display:flex;flex-direction:column;padding:16px}
+#notesPanel.open{transform:translateX(0)}
+#notesPanel h4{margin-bottom:10px;font-family:var(--font-display)}
+#notesArea{flex:1;width:100%;resize:none;border:1px solid #ddd;border-radius:4px;
+  padding:10px;font-family:var(--font-hand);font-size:.93rem;line-height:1.6;
+  background:#fefefe;outline:none}
+#timerWidget{position:fixed;bottom:80px;left:20px;z-index:400;
+  background:rgba(0,6,15,.85);border:1px solid var(--gold);border-radius:6px;
+  padding:8px 14px;font-family:var(--font-mono);color:var(--gold);
+  font-size:.83rem;display:none}
+#timerWidget.visible{display:block}
+
+#chatbot{position:fixed;bottom:20px;right:20px;z-index:600}
+.chat-fab{width:52px;height:52px;border-radius:50%;background:var(--accent);
+  color:white;display:flex;align-items:center;justify-content:center;
+  font-size:1.4rem;cursor:pointer;
+  box-shadow:0 4px 20px rgba(26,82,118,.4);transition:transform .2s}
+.chat-fab:hover{transform:scale(1.1)}
+.chat-panel{position:absolute;bottom:64px;right:0;width:320px;
+  background:var(--paper);border:1px solid rgba(0,0,0,.15);border-radius:10px;
+  box-shadow:0 10px 40px rgba(0,0,0,.3);display:none;flex-direction:column;
+  overflow:hidden;max-height:420px}
+.chat-panel.open{display:flex}
+.chat-hdr{background:var(--accent);color:white;padding:12px 16px;
+  font-weight:700;font-size:.86rem;display:flex;justify-content:space-between;align-items:center}
+.chat-body{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px}
+.msg{padding:8px 12px;border-radius:8px;font-size:.82rem;line-height:1.5;max-width:90%}
+.msg-ai{background:rgba(26,82,118,.1);border:1px solid rgba(26,82,118,.2);align-self:flex-start}
+.msg-user{background:var(--accent);color:white;align-self:flex-end}
+.chat-in{display:flex;gap:6px;padding:10px;border-top:1px solid rgba(0,0,0,.1)}
+#chatInput{flex:1;border:1px solid rgba(0,0,0,.2);border-radius:20px;
+  padding:6px 14px;font-size:.84rem;outline:none;font-family:var(--font-body)}
+.chat-in button{background:var(--accent);color:white;border:none;border-radius:50%;
+  width:32px;height:32px;cursor:pointer;font-size:.9rem}
+
+/* dark mode */
+body.dark-mode .page{background-color:var(--paper);color:var(--ink)}
+body.dark-mode h1,body.dark-mode h2,body.dark-mode h3{color:var(--ink)}
+body.dark-mode .note-box{background:rgba(26,82,118,.15)}
+body.dark-mode table th{background:#333}
+
+/* responsive */
+@media(max-width:768px){
+  .nbwrap{width:98vw;height:78vh}
+  .page{padding:20px 22px 50px}
+  .page-left,.page-right{width:100%;left:0}
+  .page-left{display:none}
+  .page-right.active{display:block}
+  .spine{display:none}
+  .paper-lined *{line-height:28px}
+  .paper-lined{background-image:repeating-linear-gradient(
+    transparent,transparent 27px,var(--paper-lined) 27px,var(--paper-lined) 28px)}
+  .sim-panel{max-height:45vh;overflow-y:auto}
+}
+</style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════ SPLASH ══════════════════════════════════ -->
+<div id="splash">
+ <div class="splash-inner">
+  <div class="splash-deco"></div>
+  <svg viewBox="0 0 500 66" style="width:100%;height:64px;margin-bottom:16px">
+   <path d="M262 4 Q314 33 262 62" fill="none" stroke="#d4a017" stroke-width="4.5" stroke-linecap="round"/>
+   <line x1="28" y1="15" x2="260" y2="33" stroke="#00d4ff" stroke-width="1.6" opacity=".8">
+    <animate attributeName="opacity" values=".35;1;.35" dur="2s" repeatCount="indefinite"/></line>
+   <line x1="28" y1="33" x2="260" y2="33" stroke="#00d4ff" stroke-width="2"/>
+   <line x1="28" y1="51" x2="260" y2="33" stroke="#00d4ff" stroke-width="1.6" opacity=".8">
+    <animate attributeName="opacity" values=".35;1;.35" dur="2.3s" repeatCount="indefinite"/></line>
+   <line x1="260" y1="15" x2="374" y2="33" stroke="#ffcc44" stroke-width="1.6"/>
+   <line x1="260" y1="33" x2="374" y2="33" stroke="#ffcc44" stroke-width="1.6" opacity=".5"/>
+   <line x1="260" y1="51" x2="374" y2="33" stroke="#ffcc44" stroke-width="1.6"/>
+   <circle cx="374" cy="33" r="5" fill="#ffcc44">
+    <animate attributeName="r" values="4;9;4" dur="1.5s" repeatCount="indefinite"/></circle>
+   <circle cx="374" cy="33" r="14" fill="none" stroke="#ffcc44" stroke-width="1" opacity=".25">
+    <animate attributeName="r" values="9;20;9" dur="1.5s" repeatCount="indefinite"/>
+    <animate attributeName="opacity" values=".4;0;.4" dur="1.5s" repeatCount="indefinite"/></circle>
+   <text x="382" y="29" fill="#ffcc44" font-size="13" font-weight="bold" font-family="Lato,sans-serif">F</text>
+   <text x="264" y="11" fill="#d4a017" font-size="10" font-family="Lato,sans-serif" opacity=".8">Espejo cóncavo</text>
+  </svg>
+  <div class="sp-title">Espejos Cóncavos:<br>Óptica Geométrica</div>
+  <div class="sp-sub">Formación de Imágenes · Ecuación de Espejos<br>Aplicaciones Tecnológicas — Ingeniería Industrial</div>
+  <div class="sp-auth">Oscar Alejandro Ramírez Espinosa</div>
+  <div class="sp-auth">Jeny Maritza Mora Cardona</div>
+  <div class="sp-year">Cuaderno Digital Interactivo · 2026</div>
+  <button id="btnOpen" onclick="openNotebook()">📖 Abrir Cuaderno</button>
+  <div class="sp-copy">© 2026 Oscar Alejandro Ramírez Espinosa y Jeny Maritza Mora Cardona.<br>Todos los derechos reservados.</div>
+ </div>
+</div>
+
+<!-- ══════════════════════════════════ TOOLBAR ══════════════════════════════════ -->
+<div id="toolbar">
+ <span class="tb-brand">📚 Cuaderno Digital</span>
+ <div class="tb-sep"></div>
+ <button class="tb-btn" onclick="goTo(-1)" id="tb-prev">◀ Anterior</button>
+ <button class="tb-btn" onclick="goToIdx()" title="Índice">📋 Índice</button>
+ <button class="tb-btn" onclick="goTo(1)"  id="tb-next">Siguiente ▶</button>
+ <div class="tb-sep"></div>
+ <button class="tb-btn" onclick="tglSearch()">🔍 Buscar</button>
+ <button class="tb-btn" onclick="tglNotes()">📝 Notas</button>
+ <button class="tb-btn" onclick="tglTimer()">⏱ Tiempo</button>
+ <div class="tb-sep"></div>
+ <button class="tb-btn" onclick="tglDark()" id="btn-dark">🌙 Modo Oscuro</button>
+ <button class="tb-btn" onclick="window.print()">🖨 Imprimir</button>
+ <button class="tb-btn" onclick="doShot()">📸 Captura</button>
+ <div class="tb-spacer"></div>
+ <span style="font-size:.71rem;color:#886;font-family:var(--font-body)" id="pgInd">Portada</span>
+</div>
+<div id="pbwrap"><div id="pb"></div></div>
+
+<!-- ══════════════════════════════════ NOTEBOOK ══════════════════════════════════ -->
+<div id="main">
+<div class="nbwrap">
+<div class="notebook" id="nb">
+ <div class="spine" id="spine"><span class="spine-title">Espejos · 2026</span></div>
+ <div class="page-container">
+
+ <!-- ═══════════ SPREAD 0 — PORTADA + CRÉDITOS ═══════════ -->
+ <div class="page page-left paper-plain active" id="p0L"
+  style="background:linear-gradient(160deg,#00060f 0%,#001428 60%,#000308 100%);
+  display:flex;flex-direction:column;align-items:center;justify-content:center">
+  <svg viewBox="0 0 300 300" width="200" style="margin-bottom:14px">
+   <circle cx="150" cy="150" r="126" fill="none" stroke="rgba(212,160,23,.22)" stroke-width="1"/>
+   <circle cx="150" cy="150" r="106" fill="none" stroke="rgba(212,160,23,.13)" stroke-width="1"/>
+   <path d="M150 26 Q218 150 150 274" fill="none" stroke="#d4a017" stroke-width="4.5" stroke-linecap="round">
+    <animate attributeName="d" values="M150 26 Q218 150 150 274;M150 26 Q208 150 150 274;M150 26 Q218 150 150 274" dur="4s" repeatCount="indefinite"/></path>
+   <line x1="20" y1="78"  x2="150" y2="150" stroke="#00d4ff" stroke-width="1.8" opacity=".8">
+    <animate attributeName="opacity" values=".35;1;.35" dur="2s" repeatCount="indefinite"/></line>
+   <line x1="20" y1="150" x2="150" y2="150" stroke="#00d4ff" stroke-width="2"/>
+   <line x1="20" y1="222" x2="150" y2="150" stroke="#00d4ff" stroke-width="1.8" opacity=".8">
+    <animate attributeName="opacity" values=".35;1;.35" dur="2.3s" repeatCount="indefinite"/></line>
+   <circle cx="212" cy="150" r="7" fill="#ffcc44">
+    <animate attributeName="r" values="5;11;5" dur="1.5s" repeatCount="indefinite"/></circle>
+   <circle cx="212" cy="150" r="17" fill="none" stroke="#ffcc44" stroke-width="1" opacity=".25">
+    <animate attributeName="r" values="11;24;11" dur="1.5s" repeatCount="indefinite"/>
+    <animate attributeName="opacity" values=".45;0;.45" dur="1.5s" repeatCount="indefinite"/></circle>
+   <text x="222" y="145" fill="#ffcc44" font-size="14" font-weight="bold" font-family="Lato,sans-serif">F</text>
+  </svg>
+  <div style="font-family:'Playfair Display',serif;color:#d4a017;font-size:1.9rem;font-weight:900;text-align:center;line-height:1.2">Espejos Cóncavos</div>
+  <div style="color:#8ab0cc;font-size:.8rem;text-align:center;margin:10px 0 16px;line-height:1.55">Óptica Geométrica · Formación de Imágenes<br><span style="color:#666">Ingeniería Industrial · 2026</span></div>
+  <div style="color:rgba(212,160,23,.4);font-size:.66rem;text-align:center;border-top:1px solid rgba(212,160,23,.2);padding-top:10px;width:80%">PORTADA</div>
+  <div class="pnum" style="color:rgba(212,160,23,.4)">i</div>
+ </div>
+
+ <div class="page page-right paper-plain active" id="p0R" style="display:flex;flex-direction:column;justify-content:center">
+  <div style="border:2px solid rgba(212,160,23,.4);border-radius:4px;padding:24px;margin:20px;text-align:center">
+   <div style="font-family:'Playfair Display',serif;font-size:1.55rem;font-weight:700;color:var(--accent);margin-bottom:14px">Créditos</div>
+   <div style="font-family:'Playfair Display',serif;font-style:italic;font-size:1.03rem;margin-bottom:4px">Oscar Alejandro Ramírez Espinosa</div>
+   <div style="font-family:'Playfair Display',serif;font-style:italic;font-size:1.03rem;margin-bottom:18px">Jeny Maritza Mora Cardona</div>
+   <hr style="border:none;border-top:1px solid rgba(0,0,0,.1);margin-bottom:14px">
+   <p style="font-size:.81rem;color:var(--ink-light);text-align:center;line-height:1.75">
+    Cuaderno digital interactivo desarrollado para el estudio de <strong>Espejos Cóncavos</strong> en el programa de Ingeniería Industrial.<br><br>
+    Incluye fundamentos de óptica geométrica, ecuación de espejos, simulación de trazado de rayos interactiva y aplicaciones tecnológicas reales.
+   </p>
+   <hr style="border:none;border-top:1px solid rgba(0,0,0,.1);margin:14px 0">
+   <div style="font-size:.73rem;color:var(--ink-light)">© 2026 Oscar Alejandro Ramírez Espinosa y Jeny Maritza Mora Cardona.<br>Todos los derechos reservados.<br><br>Prohibida la reproducción total o parcial sin autorización expresa.</div>
+  </div>
+  <div class="pnum">ii</div>
+ </div>
+
+ <!-- ═══════════ SPREAD 1 — ÍNDICE + PRESENTACIÓN ═══════════ -->
+ <div class="page page-left paper-lined" id="p1L">
+  <h2 style="margin-top:0">Índice de Contenidos</h2>
+  <div class="ie" onclick="goToPage(2)"><span class="ie-n">01</span><span class="ie-t">Naturaleza y Geometría del Espejo Cóncavo</span><span class="ie-d"></span><span class="ie-p">1</span></div>
+  <div class="ie" onclick="goToPage(2)"><span class="ie-n">02</span><span class="ie-t">Elementos Ópticos Fundamentales</span><span class="ie-d"></span><span class="ie-p">2</span></div>
+  <div class="ie" onclick="goToPage(3)"><span class="ie-n">03</span><span class="ie-t">Ecuación de Espejos y Aumento Lateral</span><span class="ie-d"></span><span class="ie-p">3</span></div>
+  <div class="ie" onclick="goToPage(3)"><span class="ie-n">04</span><span class="ie-t">Trazado de los Tres Rayos Principales</span><span class="ie-d"></span><span class="ie-p">4</span></div>
+  <div class="ie" onclick="goToPage(4)"><span class="ie-n">05</span><span class="ie-t">Simulación Interactiva — Trazado de Rayos</span><span class="ie-d"></span><span class="ie-p">5–6</span></div>
+  <div class="ie" onclick="goToPage(5)"><span class="ie-n">06</span><span class="ie-t">Los 5 Casos Clásicos del Espejo Cóncavo</span><span class="ie-d"></span><span class="ie-p">7</span></div>
+  <div class="ie" onclick="goToPage(5)"><span class="ie-n">07</span><span class="ie-t">Análisis Detallado por Caso</span><span class="ie-d"></span><span class="ie-p">8</span></div>
+  <div class="ie" onclick="goToPage(6)"><span class="ie-n">08</span><span class="ie-t">Aplicación: Telescopios Reflectores</span><span class="ie-d"></span><span class="ie-p">9</span></div>
+  <div class="ie" onclick="goToPage(6)"><span class="ie-n">09</span><span class="ie-t">Odontología, Medicina y Hornos Solares</span><span class="ie-d"></span><span class="ie-p">10</span></div>
+  <div class="ie" onclick="goToPage(7)"><span class="ie-n">10</span><span class="ie-t">Aplicaciones Industriales: Faros y Antenas</span><span class="ie-d"></span><span class="ie-p">11</span></div>
+  <div class="ie" onclick="goToPage(7)"><span class="ie-n">11</span><span class="ie-t">Autoevaluación y Referencias</span><span class="ie-d"></span><span class="ie-p">12</span></div>
+  <div class="pnum">iii</div>
+  <div class="pfooter">© 2026 Ramírez Espinosa · Mora Cardona</div>
+ </div>
+
+ <div class="page page-right paper-lined" id="p1R">
+  <div class="page-title">Espejos Cóncavos:<br>Óptica Geométrica</div>
+  <span class="tag tag-b">Óptica</span><span class="tag tag-r">Reflectancia</span><span class="tag tag-g">Aplicaciones</span>
+  <p>Los espejos cóncavos son superficies reflectantes cuya cara pulida forma el interior de una esfera. Su propiedad fundamental es <strong>converger los rayos de luz paralelos</strong> en un punto llamado <strong>foco F</strong>, a distancia \(f=R/2\) del vértice V.</p>
+  <p>Este principio rige el diseño de telescopios reflectores, faros marítimos y automotrices, antenas parabólicas, hornos solares industriales y equipos de diagnóstico médico-dental.</p>
+  <div class="note-box">
+   <strong>💡 Principio clave:</strong> La Ley de Reflexión (\(\theta_i=\theta_r\)) se cumple en cada punto de la superficie. La curvatura provoca que los rayos converjan (imagen real) o parezcan divergir desde un punto detrás del espejo (imagen virtual).
+  </div>
+  <h3>Objetivos del Cuaderno</h3>
+  <ul>
+   <li>Dominar la geometría y los elementos ópticos del espejo cóncavo.</li>
+   <li>Aplicar la ecuación de espejos y calcular el aumento lateral \(m\).</li>
+   <li>Trazar los tres rayos canónicos para los cinco casos clásicos.</li>
+   <li>Explorar aplicaciones tecnológicas e industriales reales.</li>
+  </ul>
+  <div class="pnum">iv</div>
+  <div class="pfooter">© 2026 Ramírez Espinosa · Mora Cardona</div>
+ </div>
+
+ <!-- ═══════════ SPREAD 2 — GEOMETRÍA + ELEMENTOS ═══════════ -->
+ <div class="page page-left paper-lined" id="p2L">
+  <h2 style="margin-top:0">1. Naturaleza y Geometría</h2>
+  <p>Un espejo cóncavo es una sección de una esfera de radio \(R\). La superficie reflectante apunta hacia el centro de esa esfera. Rayos paralelos al eje óptico convergen en el <strong>foco F</strong> tras la reflexión.</p>
+  <svg class="svg-illus" viewBox="0 0 480 176" style="background:#f0f4f8;border-radius:8px;height:166px">
+   <text x="240" y="15" text-anchor="middle" font-family="Lato,sans-serif" font-weight="700" font-size="12" fill="#333">Geometría del Espejo Cóncavo</text>
+   <line x1="16" y1="90" x2="446" y2="90" stroke="#ccc" stroke-width="1" stroke-dasharray="4,3"/>
+   <path d="M326 14 Q390 90 326 166" fill="none" stroke="#1a5276" stroke-width="5" stroke-linecap="round"/>
+   <circle cx="326" cy="90" r="4" fill="#1a5276"/>
+   <text x="332" y="106" font-size="11" font-weight="700" fill="#1a5276" font-family="Lato,sans-serif">V</text>
+   <circle cx="198" cy="90" r="6" fill="#c0392b"/>
+   <text x="192" y="80" font-size="11" font-weight="700" fill="#c0392b" font-family="Lato,sans-serif">C</text>
+   <circle cx="262" cy="90" r="6" fill="#d4a017"/>
+   <text x="256" y="80" font-size="11" font-weight="700" fill="#d4a017" font-family="Lato,sans-serif">F</text>
+   <line x1="24" y1="42" x2="325" y2="42" stroke="#00aadd" stroke-width="1.6"/>
+   <line x1="325" y1="42" x2="262" y2="90" stroke="#ffcc44" stroke-width="1.6"/>
+   <line x1="24" y1="90" x2="325" y2="90" stroke="#00aadd" stroke-width="1.6"/>
+   <line x1="325" y1="90" x2="262" y2="90" stroke="#ffcc44" stroke-width="1.6" stroke-dasharray="4,2"/>
+   <line x1="24" y1="138" x2="325" y2="138" stroke="#00aadd" stroke-width="1.6"/>
+   <line x1="325" y1="138" x2="262" y2="90" stroke="#ffcc44" stroke-width="1.6"/>
+   <line x1="198" y1="98" x2="326" y2="98" stroke="#c0392b" stroke-width="1" stroke-dasharray="3,2"/>
+   <text x="262" y="112" font-size="9" fill="#c0392b" font-family="Lato,sans-serif" text-anchor="middle">R = 2f</text>
+   <text x="26" y="33" font-size="9" fill="#00aadd" font-family="Lato,sans-serif">Rayos paralelos al eje →</text>
+  </svg>
+  <h3>1.1 Reflexión Especular Curva</h3>
+  <p>En cada punto se aplica la Ley de Reflexión sobre la normal local. Para rayos <em>paraxiales</em> (cerca y casi paralelos al eje óptico) el comportamiento es analíticamente predecible con la ecuación de espejos.</p>
+  <ul>
+   <li><strong>Apertura paraxial:</strong> Solo válida para rayos cercanos al eje.</li>
+   <li><strong>Reflexión perfecta:</strong> Se asume que no hay absorción de energía luminosa.</li>
+  </ul>
+  <div class="pnum">1</div>
+  <div class="pfooter">© 2026 Ramírez Espinosa · Mora Cardona</div>
+ </div>
+
+ <div class="page page-right paper-lined" id="p2R">
+  <h2 style="margin-top:0">1.2 Elementos Ópticos Fundamentales</h2>
+  <p>Para analizar cualquier situación con un espejo cóncavo se deben identificar estos elementos con precisión:</p>
+  <table>
+   <thead><tr><th>Elemento</th><th>Símbolo</th><th>Definición</th></tr></thead>
+   <tbody>
+    <tr><td>Vértice</td><td>V</td><td>Centro geométrico del espejo</td></tr>
+    <tr><td>Eje óptico</td><td>—</td><td>Línea perpendicular al espejo que pasa por V y C</td></tr>
+    <tr><td>Centro de curvatura</td><td>C</td><td>Centro de la esfera; \(d_C=R=2f\)</td></tr>
+    <tr><td>Foco principal</td><td>F</td><td>Convergencia de rayos paralelos; \(d_F=f=R/2\)</td></tr>
+    <tr><td>Distancia focal</td><td>\(f\)</td><td>Distancia V→F; siempre \(f>0\) en cóncavos</td></tr>
+    <tr><td>Distancia objeto</td><td>\(d_o\)</td><td>Distancia V→objeto; positiva frente al espejo</td></tr>
+    <tr><td>Distancia imagen</td><td>\(d_i\)</td><td>\(+\) imagen real (frente); \(-\) imagen virtual (detrás)</td></tr>
+   </tbody>
+  </table>
+  <div class="note-box">
+   <strong>📐 Relación clave:</strong> \(R=2f\). Surge de la geometría esférica en la aproximación paraxial.
+  </div>
+  <h3>1.3 Convención de Signos Cartesiana</h3>
+  <ul>
+   <li>\(d_o>0\): objeto real frente al espejo (caso habitual).</li>
+   <li>\(d_i>0\) → <span class="hlr">imagen real</span> frente al espejo.</li>
+   <li>\(d_i<0\) → <span class="hl">imagen virtual</span> detrás del espejo.</li>
+   <li>\(m<0\): imagen invertida. &nbsp;\(m>0\): imagen derecha.</li>
+  </ul>
+  <div class="pnum">2</div>
+  <div class="pfooter">© 2026 Ramírez Espinosa · Mora Cardona</div>
+ </div>
+
+ <!-- ═══════════ SPREAD 3 — ECUACIONES + RAYOS ═══════════ -->
+ <div class="page page-left paper-lined" id="p3L">
+  <h2 style="margin-top:0">2. Ecuación de Espejos y Aumento</h2>
+  <p>La <strong>ecuación de espejos</strong> relaciona distancia focal con las distancias al objeto y a la imagen. Se obtiene geométricamente con triángulos semejantes:</p>
+  <div class="formula-box">\[\frac{1}{f}=\frac{1}{d_o}+\frac{1}{d_i}\]</div>
+  <p>Despejando la distancia imagen:</p>
+  <div class="formula-box">\[d_i=\frac{f\cdot d_o}{d_o-f}\]</div>
+  <h3>2.1 Aumento Lateral (Magnificación)</h3>
+  <p>Indica cuántas veces es mayor la imagen y si está invertida o derecha:</p>
+  <div class="formula-box">\[m=-\frac{d_i}{d_o}=\frac{h_i}{h_o}\]</div>
+  <ul>
+   <li>\(|m|>1\): imagen más grande. &nbsp;\(|m|=1\): mismo tamaño (\(d_o=2f\)).</li>
+   <li>\(m<0\): imagen <span class="hlr">invertida</span> (real). &nbsp;\(m>0\): imagen <span class="hlg">derecha</span> (virtual).</li>
+  </ul>
+  <h3>2.2 Potencia Óptica</h3>
+  <div class="formula-box">\[P=\frac{1}{f}\quad[\text{D}=\text{m}^{-1}]\]</div>
+  <div class="note-box">
+   <strong>🔭 Ejemplo:</strong> Espejo del Hubble (\(f=5.52\text{ m}\)): \(P=0.18\text{ D}\). Pulido con precisión de ±10 nm.
+  </div>
+  <div class="pnum">3</div>
+  <div class="pfooter">© 2026 Ramírez Espinosa · Mora Cardona</div>
+ </div>
+
+ <div class="page page-right paper-graph" id="p3R">
+  <h2 style="margin-top:8px">3. Los Tres Rayos Canónicos</h2>
+  <p style="margin-bottom:6px">Desde la punta del objeto se trazan tres rayos predecibles. Cualquier par localiza la imagen sin necesidad de cálculo.</p>
+  <svg class="svg-illus" viewBox="0 0 500 240" style="background:#f5f7fa;border-radius:8px;height:226px">
+   <text x="250" y="15" text-anchor="middle" font-family="Lato,sans-serif" font-weight="700" font-size="12" fill="#333">Trazado de Rayos Canónicos (Caso 1: dₒ &gt; 2f)</text>
+   <line x1="18" y1="120" x2="478" y2="120" stroke="#bbb" stroke-width="1" stroke-dasharray="4,3"/>
+   <path d="M362 20 Q422 120 362 220" fill="none" stroke="#1a5276" stroke-width="5" stroke-linecap="round"/>
+   <circle cx="362" cy="120" r="4" fill="#1a5276"/>
+   <text x="366" y="136" font-size="10" fill="#1a5276" font-family="Lato,sans-serif" font-weight="700">V</text>
+   <circle cx="310" cy="120" r="5" fill="#d4a017"/>
+   <text x="304" y="111" font-size="11" fill="#d4a017" font-family="Lato,sans-serif" font-weight="700">F</text>
+   <circle cx="258" cy="120" r="5" fill="#c0392b"/>
+   <text x="252" y="111" font-size="11" fill="#c0392b" font-family="Lato,sans-serif" font-weight="700">C</text>
+   <!-- object -->
+   <line x1="158" y1="120" x2="158" y2="64" stroke="#e74c3c" stroke-width="3"/>
+   <polygon points="158,64 152,77 164,77" fill="#e74c3c"/>
+   <text x="134" y="60" font-size="10" fill="#e74c3c" font-family="Lato,sans-serif" font-weight="700">OBJ</text>
+   <!-- ray 1: parallel → F (blue) -->
+   <line x1="158" y1="64" x2="361" y2="64" stroke="#1a5276" stroke-width="2"/>
+   <line x1="361" y1="64" x2="256" y2="172" stroke="#1a5276" stroke-width="2"/>
+   <text x="38" y="58" font-size="9" fill="#1a5276" font-family="Lato,sans-serif">① Paralelo al eje → pasa por F</text>
+   <!-- ray 2: through V (green) -->
+   <line x1="158" y1="64" x2="361" y2="120" stroke="#1a7a5e" stroke-width="2"/>
+   <line x1="361" y1="120" x2="256" y2="172" stroke="#1a7a5e" stroke-width="2"/>
+   <text x="38" y="116" font-size="9" fill="#1a7a5e" font-family="Lato,sans-serif">② Hacia V → sale simétricamente</text>
+   <!-- ray 3: through C (red) -->
+   <line x1="158" y1="64" x2="258" y2="120" stroke="#c0392b" stroke-width="2"/>
+   <line x1="258" y1="120" x2="256" y2="172" stroke="#c0392b" stroke-width="2"/>
+   <text x="38" y="168" font-size="9" fill="#c0392b" font-family="Lato,sans-serif">③ Por C → regresa sobre sí mismo</text>
+   <!-- image -->
+   <line x1="256" y1="120" x2="256" y2="172" stroke="#e74c3c" stroke-width="3" stroke-dasharray="5,3"/>
+   <polygon points="256,172 250,159 262,159" fill="#e74c3c" opacity=".7"/>
+   <circle cx="256" cy="172" r="5" fill="#e74c3c"/>
+   <text x="264" y="186" font-size="10" fill="#e74c3c" font-family="Lato,sans-serif" font-weight="700">IMG (real, invertida)</text>
+  </svg>
+  <div class="warn-box" style="margin-top:8px">
+   <strong>Regla:</strong> Rayos que convergen frente al espejo → imagen <span class="hlr">real e invertida</span>. Rayos que divergen y se prolongan detrás → imagen <span class="hl">virtual y derecha</span>.
+  </div>
+  <div class="pnum">4</div>
+  <div class="pfooter">© 2026 Ramírez Espinosa · Mora Cardona</div>
+ </div>
+
+ <!-- ═══════════ SPREAD 4 — SIMULACIÓN (layout idéntico al archivo de referencia) ═══════════ -->
+ <div class="page page-left paper-plain" id="p4L">
+  <aside class="sim-panel">
+   <div class="psec">
+    <div class="psec-hd">Parámetros</div>
+    <div class="psec-body">
+     <div class="cg"><div class="cl"><span>Distancia focal f</span><span class="cv" id="vf">5.0</span></div>
+      <input type="range" id="sf" min="1" max="10" step="0.5" value="5"></div>
+     <div class="cg"><div class="cl"><span>Distancia objeto dₒ</span><span class="cv" id="vdo">15.0</span></div>
+      <input type="range" id="sdo" min="0.3" max="40" step="0.1" value="15"></div>
+     <div class="cg"><div class="cl"><span>Altura objeto hₒ</span><span class="cv" id="vho">4.0</span></div>
+      <input type="range" id="sho" min="0.5" max="8" step="0.5" value="4"></div>
+     <div class="cg"><div class="cl"><span>Zoom</span><span class="cv" id="vzoom">1.0×</span></div>
+      <input type="range" id="szoom" min="0.4" max="3" step="0.1" value="1"></div>
+    </div>
+   </div>
+   <div class="psec">
+    <div class="psec-hd">Casos clásicos</div>
+    <div class="psec-body">
+     <div class="cases">
+      <button class="cbtn" id="c1" onclick="setCase(1)"><span class="cnum">1</span>dₒ &gt; 2f — más allá de C</button>
+      <button class="cbtn" id="c2" onclick="setCase(2)"><span class="cnum">2</span>dₒ = 2f — en el centro C</button>
+      <button class="cbtn" id="c3" onclick="setCase(3)"><span class="cnum">3</span>f &lt; dₒ &lt; 2f — entre F y C</button>
+      <button class="cbtn" id="c4" onclick="setCase(4)"><span class="cnum">4</span>dₒ = f — en el foco F</button>
+      <button class="cbtn" id="c5" onclick="setCase(5)"><span class="cnum">5</span>dₒ &lt; f — entre F y V</button>
+     </div>
+    </div>
+   </div>
+   <div class="psec">
+    <div class="psec-hd">Animación</div>
+    <div class="psec-body">
+     <button class="abtn green" id="btn-play" onclick="animPlay()">▶ INICIAR  ∞ → V</button>
+     <button class="abtn yellow" onclick="animPause()">⏸ PAUSAR</button>
+     <button class="abtn cyan"  onclick="animReset()">↺ REINICIAR</button>
+     <div class="sp-row">
+      <label>Velocidad</label>
+      <input type="range" id="sspeed" min="1" max="20" step="1" value="5" style="flex:1">
+      <span id="vspeed" style="font-family:var(--font-mono);font-size:9px;color:#00d4ff;min-width:16px">5</span>
+     </div>
+    </div>
+   </div>
+   <div class="psec">
+    <div class="psec-hd">Resultados</div>
+    <div class="psec-body">
+     <div class="rg">
+      <div class="rr hl2"><span class="rlb">dₒ distancia objeto</span><span class="rvl" id="r-do">—</span></div>
+      <div class="rr"><span class="rlb">dᵢ distancia imagen</span><span class="rvl" id="r-di">—</span></div>
+      <div class="rr"><span class="rlb">hₒ altura objeto</span><span class="rvl" id="r-ho">—</span></div>
+      <div class="rr"><span class="rlb">hᵢ altura imagen</span><span class="rvl" id="r-hi">—</span></div>
+      <div class="rr"><span class="rlb">A aumento lateral</span><span class="rvl" id="r-a">—</span></div>
+      <div class="rr"><span class="rlb">Orientación</span><span class="rvl" id="r-ori">—</span></div>
+     </div>
+     <div class="tbadge real" id="tbadge">IMAGEN REAL</div>
+     <div id="explanation">Ajusta los controles para observar la formación de imagen.</div>
+    </div>
+   </div>
+  </aside>
+ </div>
+
+ <div class="page page-right" id="p4R" style="background:#070d18">
+  <div class="sim-main">
+   <div class="sim-header">
+    <div class="sim-badge">ÓPTICA · ESPEJOS</div>
+    <div class="sim-title">Espejos <span>Cóncavos</span></div>
+    <div class="sim-sub">CANVAS 2D · INTERACTIVO</div>
+   </div>
+   <div class="cv-wrap">
+    <canvas id="cv"></canvas>
+   </div>
+  </div>
+ </div>
+
+ <!-- ═══════════ SPREAD 5 — 5 CASOS + ANÁLISIS ═══════════ -->
+ <div class="page page-left paper-lined" id="p5L">
+  <h2 style="margin-top:0">5. Los 5 Casos Clásicos</h2>
+  <p>La naturaleza de la imagen depende exclusivamente de la posición del objeto respecto a F y a C:</p>
+  <table>
+   <thead><tr><th>Caso</th><th>Posición objeto</th><th>Imagen</th><th>Tipo</th><th>|m|</th></tr></thead>
+   <tbody>
+    <tr><td>1</td><td>\(d_o>2f\)</td><td>Entre F y C</td><td>Real, invertida</td><td>\(<1\)</td></tr>
+    <tr><td>2</td><td>\(d_o=2f\)</td><td>En C</td><td>Real, invertida</td><td>\(=1\)</td></tr>
+    <tr><td>3</td><td>\(f<d_o<2f\)</td><td>Más allá de C</td><td>Real, invertida</td><td>\(>1\)</td></tr>
+    <tr><td>4</td><td>\(d_o=f\)</td><td>Infinito</td><td>—</td><td>\(\to\infty\)</td></tr>
+    <tr><td>5</td><td>\(d_o<f\)</td><td>Detrás espejo</td><td>Virtual, derecha</td><td>\(>1\)</td></tr>
+   </tbody>
+  </table>
+  <svg class="svg-illus" viewBox="0 0 480 118" style="background:#f5f7fa;border-radius:6px;height:112px">
+   <line x1="10" y1="55" x2="460" y2="55" stroke="#aaa" stroke-width="1.5"/>
+   <line x1="402" y1="16" x2="402" y2="94" stroke="#1a5276" stroke-width="4" stroke-linecap="round"/>
+   <circle cx="402" cy="55" r="3" fill="#1a5276"/>
+   <text x="402" y="108" font-size="9" fill="#1a5276" font-family="Lato,sans-serif" text-anchor="middle">V</text>
+   <circle cx="310" cy="55" r="5" fill="#d4a017"/>
+   <text x="310" y="70" font-size="9" fill="#d4a017" font-family="Lato,sans-serif" text-anchor="middle">F</text>
+   <circle cx="218" cy="55" r="5" fill="#c0392b"/>
+   <text x="218" y="70" font-size="9" fill="#c0392b" font-family="Lato,sans-serif" text-anchor="middle">C</text>
+   <line x1="218" y1="47" x2="218" y2="63" stroke="#c0392b" stroke-width="1.5" stroke-dasharray="3,2"/>
+   <line x1="310" y1="47" x2="310" y2="63" stroke="#d4a017" stroke-width="1.5" stroke-dasharray="3,2"/>
+   <text x="112" y="41" font-size="9" fill="#555" font-family="Lato,sans-serif" text-anchor="middle">① dₒ&gt;2f</text>
+   <text x="218" y="41" font-size="9" fill="#c0392b" font-family="Lato,sans-serif" text-anchor="middle">② dₒ=2f</text>
+   <text x="264" y="41" font-size="9" fill="#555" font-family="Lato,sans-serif" text-anchor="middle">③ f&lt;dₒ&lt;2f</text>
+   <text x="310" y="41" font-size="9" fill="#d4a017" font-family="Lato,sans-serif" text-anchor="middle">④ dₒ=f</text>
+   <text x="356" y="41" font-size="9" fill="#1a7a5e" font-family="Lato,sans-serif" text-anchor="middle">⑤ dₒ&lt;f</text>
+   <line x1="112" y1="55" x2="112" y2="29" stroke="#555" stroke-width="2.5"/>
+   <polygon points="112,29 107,41 117,41" fill="#555"/>
+   <line x1="218" y1="55" x2="218" y2="29" stroke="#c0392b" stroke-width="2.5"/>
+   <polygon points="218,29 213,41 223,41" fill="#c0392b"/>
+   <line x1="264" y1="55" x2="264" y2="29" stroke="#555" stroke-width="2.5"/>
+   <polygon points="264,29 259,41 269,41" fill="#555"/>
+   <line x1="356" y1="55" x2="356" y2="29" stroke="#1a7a5e" stroke-width="2.5"/>
+   <polygon points="356,29 351,41 361,41" fill="#1a7a5e"/>
+   <text x="16" y="112" font-size="8" fill="#555" font-family="Lato,sans-serif">Casos 1-3: imagen real, invertida. &nbsp;Caso 4: imagen en ∞. &nbsp;Caso 5: imagen virtual (detrás del espejo).</text>
+  </svg>
+  <div class="pnum">7</div>
+  <div class="pfooter">© 2026 Ramírez Espinosa · Mora Cardona</div>
+ </div>
+
+ <div class="page page-right paper-lined" id="p5R">
+  <h2 style="margin-top:0">5.1 Análisis Detallado por Caso</h2>
+  <div style="border-left:4px solid #c0392b;padding:6px 12px;background:rgba(192,57,43,.05);border-radius:0 4px 4px 0;font-size:.85rem;line-height:var(--LH)"><strong>Caso 1 — dₒ &gt; 2f:</strong> Imagen real, invertida y <em>reducida</em> entre F y C. Telescopios, cámaras de vigilancia.</div>
+  <div style="border-left:4px solid #c0392b;padding:6px 12px;background:rgba(192,57,43,.05);border-radius:0 4px 4px 0;font-size:.85rem;line-height:var(--LH)"><strong>Caso 2 — dₒ = 2f:</strong> Imagen real, invertida, <em>mismo tamaño</em> (\(|m|=1\)) en C. Copiadoras ópticas, odontología calibrada.</div>
+  <div style="border-left:4px solid #1a5276;padding:6px 12px;background:rgba(26,82,118,.05);border-radius:0 4px 4px 0;font-size:.85rem;line-height:var(--LH)"><strong>Caso 3 — f &lt; dₒ &lt; 2f:</strong> Imagen real, invertida y <em>ampliada</em> más allá de C. Proyectores, lupas de proyección.</div>
+  <div style="border-left:4px solid #d4a017;padding:6px 12px;background:rgba(212,160,23,.05);border-radius:0 4px 4px 0;font-size:.85rem;line-height:var(--LH)"><strong>Caso 4 — dₒ = f:</strong> Rayos reflejados <em>paralelos</em> → imagen en el infinito. Faros, linternas, proyectores de haz colimado.</div>
+  <div style="border-left:4px solid #1a7a5e;padding:6px 12px;background:rgba(26,122,94,.05);border-radius:0 4px 4px 0;font-size:.85rem;line-height:var(--LH)"><strong>Caso 5 — dₒ &lt; f:</strong> Imagen <em>virtual, derecha y ampliada</em> detrás del espejo. Espejo dental, maquillaje y afeitado.</div>
+  <div class="warn-box">
+   <strong>⚠️ Transición crítica:</strong> Al cruzar F, la imagen pasa de real a virtual, de invertida a derecha, y el aumento \(|m|\) diverge a infinito en \(d_o=f\).
+  </div>
+  <div class="pnum">8</div>
+  <div class="pfooter">© 2026 Ramírez Espinosa · Mora Cardona</div>
+ </div>
+
+ <!-- ═══════════ SPREAD 6 — TELESCOPIOS + ODONTOLOGÍA ═══════════ -->
+ <div class="page page-left paper-lined" id="p6L">
+  <h2 style="margin-top:0">6. Telescopios Reflectores</h2>
+  <p>El telescopio reflector (Newton, 1668) usa un espejo cóncavo parabólico primario para recoger y enfocar la luz de objetos celestes. Sin aberración cromática y construible en grandes diámetros.</p>
+  <svg class="svg-illus" viewBox="0 0 480 136" style="background:#0a1628;border-radius:8px;height:128px">
+   <text x="240" y="14" text-anchor="middle" font-family="Lato,sans-serif" font-weight="700" font-size="11" fill="#aaccdd">Telescopio Newtoniano — Principio Óptico</text>
+   <rect x="16" y="38" width="376" height="58" fill="none" stroke="#334466" stroke-width="2" rx="4"/>
+   <path d="M388 42 Q414 67 388 94" fill="none" stroke="#d4a017" stroke-width="4" stroke-linecap="round"/>
+   <line x1="16" y1="50" x2="386" y2="50" stroke="#00d4ff" stroke-width="1.5" opacity=".8"/>
+   <line x1="16" y1="67" x2="386" y2="67" stroke="#00d4ff" stroke-width="1.8"/>
+   <line x1="16" y1="84" x2="386" y2="84" stroke="#00d4ff" stroke-width="1.5" opacity=".8"/>
+   <line x1="386" y1="50" x2="238" y2="67" stroke="#ffcc44" stroke-width="1.5"/>
+   <line x1="386" y1="67" x2="238" y2="67" stroke="#ffcc44" stroke-width="1.5" opacity=".4"/>
+   <line x1="386" y1="84" x2="238" y2="67" stroke="#ffcc44" stroke-width="1.5"/>
+   <line x1="232" y1="57" x2="246" y2="79" stroke="#88aacc" stroke-width="3"/>
+   <text x="216" y="57" font-size="9" fill="#88aacc" font-family="Lato,sans-serif">M₂</text>
+   <line x1="238" y1="67" x2="238" y2="20" stroke="#ffcc44" stroke-width="1.5"/>
+   <circle cx="238" cy="15" r="7" fill="none" stroke="#aaccdd" stroke-width="2"/>
+   <text x="248" y="19" font-size="8" fill="#aaccdd" font-family="Lato,sans-serif">Ocular</text>
+   <text x="378" y="130" font-size="9" fill="#d4a017" font-family="Lato,sans-serif" text-anchor="middle">M₁ cóncavo</text>
+   <text x="26" y="130" font-size="9" fill="#00d4ff" font-family="Lato,sans-serif">← Luz estelar</text>
+  </svg>
+  <p>El VLT de ESO (Chile) usa espejos de <strong>8.2 m</strong>. El JWST usa 18 segmentos hexagonales con una apertura total de 6.5 m, recubiertos de oro para IR.</p>
+  <div class="ok-box">
+   <strong>🌌 Dato:</strong> El espejo del Hubble (2.4 m) fue pulido con precisión de ±10 nm. Su aberración esférica se corrigió en 1993 con la misión de servicio STS-61.
+  </div>
+  <div class="pnum">9</div>
+  <div class="pfooter">© 2026 Ramírez Espinosa · Mora Cardona</div>
+ </div>
+
+ <div class="page page-right paper-lined" id="p6R">
+  <h2 style="margin-top:0">7. Odontología, Medicina y Hornos Solares</h2>
+  <p>Los espejos dentales operan en el <strong>Caso 5</strong> (\(d_o<f\)): imagen virtual, derecha y ampliada. Se elige \(f\) tal que a ~15 mm de distancia el aumento sea \(|m|\approx 2\text{–}3\times\), suficiente para detectar caries incipientes.</p>
+  <svg class="svg-illus" viewBox="0 0 480 126" style="background:#f0f4f8;border-radius:8px;height:118px">
+   <text x="240" y="14" text-anchor="middle" font-family="Lato,sans-serif" font-weight="700" font-size="11" fill="#333">Espejo Dental — Caso 5: Imagen Virtual Aumentada</text>
+   <path d="M298 22 Q342 62 298 102" fill="none" stroke="#1a5276" stroke-width="4" stroke-linecap="round"/>
+   <line x1="16" y1="62" x2="444" y2="62" stroke="#ccc" stroke-width="1" stroke-dasharray="3,3"/>
+   <circle cx="298" cy="62" r="3" fill="#1a5276"/>
+   <text x="302" y="74" font-size="9" fill="#1a5276" font-family="Lato,sans-serif">V</text>
+   <circle cx="268" cy="62" r="4" fill="#d4a017"/>
+   <text x="262" y="54" font-size="9" fill="#d4a017" font-family="Lato,sans-serif">F</text>
+   <line x1="285" y1="62" x2="285" y2="36" stroke="#c0392b" stroke-width="2.5"/>
+   <polygon points="285,36 280,48 290,48" fill="#c0392b"/>
+   <text x="260" y="32" font-size="9" fill="#c0392b" font-family="Lato,sans-serif">Diente</text>
+   <line x1="376" y1="62" x2="376" y2="22" stroke="#6600cc" stroke-width="2.5" stroke-dasharray="5,3"/>
+   <polygon points="376,22 371,34 381,34" fill="#6600cc" opacity=".65"/>
+   <text x="384" y="30" font-size="9" fill="#6600cc" font-family="Lato,sans-serif">Imagen virtual</text>
+   <text x="386" y="42" font-size="8" fill="#6600cc" font-family="Lato,sans-serif">(ampliada, derecha)</text>
+   <rect x="298" y="106" width="38" height="6" fill="#888" rx="3"/>
+   <rect x="317" y="112" width="5" height="22" fill="#888" rx="2"/>
+  </svg>
+  <h3>Otras Aplicaciones Médicas</h3>
+  <ul>
+   <li><strong>Oftalmoscopio:</strong> Espejo cóncavo con orificio central para iluminar y observar el fondo de ojo ampliado.</li>
+   <li><strong>Laringoscopio:</strong> Micro-espejo para examinar cuerdas vocales.</li>
+   <li><strong>Hornos solares:</strong> Espejo parabólico que concentra la radiación solar hasta 3 500 °C (Odeillo, Francia: 1 MW).</li>
+  </ul>
+  <div class="pnum">10</div>
+  <div class="pfooter">© 2026 Ramírez Espinosa · Mora Cardona</div>
+ </div>
+
+ <!-- ═══════════ SPREAD 7 — APLICACIONES INDUSTRIALES + AUTOEVALUACIÓN ═══════════ -->
+ <div class="page page-left paper-lined" id="p7L">
+  <h2 style="margin-top:0">8. Aplicaciones Industriales</h2>
+  <h3>8.1 Faros y Reflectores (Caso 4)</h3>
+  <p>La fuente colocada en F produce un <strong>haz paralelo de alta intensidad</strong>. Usado en faros marítimos (alcance ≥ 30 millas náuticas), proyectores teatrales, faros LED automotrices y comunicación óptica de largo alcance.</p>
+  <h3>8.2 Antenas Parabólicas y Radiotelescopios</h3>
+  <p>El principio geométrico aplica igualmente a ondas de radio y microondas. Las antenas satelitales domésticas (banda Ku, 10–12 GHz) y el FAST de China (500 m de diámetro) son espejos cóncavos electromagnéticos que concentran señales débiles en el alimentador focal.</p>
+  <div class="ok-box">
+   <strong>📡 FAST:</strong> El radiotelescopio más grande del mundo (Guizhou, China). Espejo esférico de 500 m con 4 450 paneles reflectantes ajustables en tiempo real para corregir aberración esférica.
+  </div>
+  <h3>8.3 Manufactura y Semiconductores</h3>
+  <p>Los espejos cóncavos intervienen en sistemas de iluminación para inspección visual industrial, metrología óptica y alineación láser en producción de semiconductores.</p>
+  <div class="warn-box">
+   <strong>⚠️ Aberración esférica:</strong> Para grandes aberturas la forma esférica introduce distorsión. Los sistemas de alta precisión usan espejos <em>parabólicos</em> que convergen perfectamente todos los rayos paralelos.
+  </div>
+  <div class="pnum">11</div>
+  <div class="pfooter">© 2026 Ramírez Espinosa · Mora Cardona</div>
+ </div>
+
+ <div class="page page-right paper-lined" id="p7R">
+  <h2 style="margin-top:0">9. Autoevaluación</h2>
+  <div style="background:rgba(0,0,0,.03);border-radius:6px;padding:10px 12px">
+   <p style="font-weight:700;font-size:.87rem;margin-bottom:4px">1. Espejo cóncavo con \(f=10\) cm. Objeto a \(d_o=30\) cm. ¿Distancia imagen y aumento?</p>
+   <div style="display:flex;flex-direction:column;gap:2px;font-size:.85rem">
+    <label style="cursor:pointer"><input type="radio" name="q1" value="a"> a) \(d_i=15\) cm, \(m=-0{,}5\) ✓</label>
+    <label style="cursor:pointer"><input type="radio" name="q1" value="b"> b) \(d_i=20\) cm, \(m=-0{,}67\)</label>
+    <label style="cursor:pointer"><input type="radio" name="q1" value="c"> c) \(d_i=30\) cm, \(m=-1\)</label>
+    <label style="cursor:pointer"><input type="radio" name="q1" value="d"> d) \(d_i=10\) cm, \(m=-0{,}33\)</label>
+   </div>
+   <div id="q1-result" style="margin-top:3px;font-size:.8rem"></div>
+  </div>
+  <div style="background:rgba(0,0,0,.03);border-radius:6px;padding:10px 12px;margin-top:0">
+   <p style="font-weight:700;font-size:.87rem;margin-bottom:4px">2. Objeto entre F y V de un espejo cóncavo. La imagen es:</p>
+   <div style="display:flex;flex-direction:column;gap:2px;font-size:.85rem">
+    <label style="cursor:pointer"><input type="radio" name="q2" value="a"> a) Virtual, derecha y ampliada ✓</label>
+    <label style="cursor:pointer"><input type="radio" name="q2" value="b"> b) Real, invertida y reducida</label>
+    <label style="cursor:pointer"><input type="radio" name="q2" value="c"> c) Real, derecha y del mismo tamaño</label>
+    <label style="cursor:pointer"><input type="radio" name="q2" value="d"> d) Virtual, invertida y reducida</label>
+   </div>
+   <div id="q2-result" style="margin-top:3px;font-size:.8rem"></div>
+  </div>
+  <button onclick="checkQuiz()" style="background:var(--accent);color:white;border:none;border-radius:4px;padding:8px 20px;cursor:pointer;font-weight:700;font-size:.84rem;margin-top:4px">✅ Verificar Respuestas</button>
+  <h3>Referencias Bibliográficas</h3>
+  <ol style="font-size:.82rem;line-height:var(--LH);padding-left:1.3rem">
+   <li>Serway, R. A. & Jewett, J. W. (2018). <em>Física para Ciencias e Ingeniería</em> (10ª ed.). Cengage.</li>
+   <li>Halliday, D., Resnick, R. & Walker, J. (2021). <em>Fundamentals of Physics</em> (11ª ed.). Wiley.</li>
+   <li>Hecht, E. (2016). <em>Optics</em> (5ª ed.). Pearson.</li>
+   <li>Born, M. & Wolf, E. (1999). <em>Principles of Optics</em> (7ª ed.). Cambridge.</li>
+   <li>Pedrotti, F. L. et al. (2017). <em>Introduction to Optics</em> (3ª ed.). Cambridge.</li>
+  </ol>
+  <div style="padding:7px;border:1px solid rgba(212,160,23,.4);border-radius:4px;font-size:.71rem;text-align:center;color:var(--ink-light);margin-top:4px">
+   © 2026 Oscar Alejandro Ramírez Espinosa y Jeny Maritza Mora Cardona. Todos los derechos reservados.
+  </div>
+  <div class="pnum">12</div>
+  <div class="pfooter">© 2026 Ramírez Espinosa · Mora Cardona</div>
+ </div>
+
+ </div><!-- end page-container -->
+
+ <button class="nav-btn" id="btn-prev" onclick="goTo(-1)" disabled>◄ Anterior</button>
+ <button class="nav-btn" id="btn-index" onclick="goToIdx()">📋 Índice</button>
+ <button class="nav-btn" id="btn-next" onclick="goTo(1)">Siguiente ►</button>
+
+</div></div></div><!-- notebook / nbwrap / main -->
+
+<!-- ══════════════ SEARCH ══════════════ -->
+<div id="searchOverlay">
+ <div class="search-box">
+  <h3>🔍 Buscar en el Cuaderno</h3>
+  <input type="text" id="searchInput" placeholder="Escribe un término…"
+   oninput="doSearch(this.value)" onkeydown="if(event.key==='Escape')tglSearch()">
+  <div id="searchResults"></div>
+  <button onclick="tglSearch()" style="margin-top:10px;background:#eee;border:none;padding:6px 16px;border-radius:4px;cursor:pointer;font-size:.84rem">Cerrar</button>
+ </div>
+</div>
+
+<!-- ══════════════ NOTES ══════════════ -->
+<div id="notesPanel">
+ <h4>📝 Notas Personales</h4>
+ <p style="font-size:.77rem;color:#888;margin-bottom:8px">Se guardan automáticamente en el navegador.</p>
+ <textarea id="notesArea" placeholder="Escribe tus notas aquí…" oninput="saveNotes()"></textarea>
+ <button onclick="tglNotes()" style="margin-top:8px;background:#eee;border:none;padding:6px 10px;border-radius:4px;cursor:pointer;font-size:.81rem;width:100%">✖ Cerrar</button>
+</div>
+
+<!-- ══════════════ TIMER ══════════════ -->
+<div id="timerWidget">
+ ⏱ <span id="timerDisp">00:00</span>
+ <button onclick="resetTimer()" style="margin-left:8px;background:none;border:1px solid var(--gold);color:var(--gold);padding:2px 8px;border-radius:3px;cursor:pointer;font-size:.74rem">Reset</button>
+</div>
+
+<!-- ══════════════ CHATBOT ══════════════ -->
+<div id="chatbot">
+ <div class="chat-panel" id="chatPanel">
+  <div class="chat-hdr">
+   <span>🔭 Tutor IA — Óptica Geométrica</span>
+   <span style="cursor:pointer" onclick="tglChat()">✖</span>
+  </div>
+  <div class="chat-body" id="chatBody">
+   <div class="msg msg-ai">¡Hola! Soy tu tutor de óptica geométrica. Pregúntame sobre espejos cóncavos, ecuación de espejos, los 5 casos y sus aplicaciones. ¿Comenzamos?</div>
+  </div>
+  <div class="chat-in">
+   <input type="text" id="chatInput" placeholder="Haz tu pregunta…" onkeypress="if(event.key==='Enter')sendChat()">
+   <button onclick="sendChat()">➤</button>
+  </div>
+ </div>
+ <div class="chat-fab" onclick="tglChat()">💬</div>
+</div>
+
+<!-- ══════════════════════════════════ SCRIPTS ══════════════════════════════════ -->
+<script>
+/* ── STATE ──────────────────────────────────── */
+const TOTAL=8;
+let cur=0,anim=false,dark=false;
+let tRun=false,tSec=0,tIval=null;
+const spreads=[['p0L','p0R'],['p1L','p1R'],['p2L','p2R'],['p3L','p3R'],
+               ['p4L','p4R'],['p5L','p5R'],['p6L','p6R'],['p7L','p7R']];
+
+/* ── OPEN ──────────────────────────────────── */
+function openNotebook(){
+  document.getElementById('splash').classList.add('hidden');
+  document.getElementById('main').style.display='flex';
+  setTimeout(()=>{resizeCv();render();},350);
+}
+
+/* ── NAVIGATION ────────────────────────────── */
+function goTo(dir){
+  if(anim)return;
+  const next=cur+dir;
+  if(next<0||next>=TOTAL)return;
+  anim=true;
+  const[cL,cR]=spreads[cur].map(id=>document.getElementById(id));
+  const[nL,nR]=spreads[next].map(id=>document.getElementById(id));
+  if(dir>0){cR.classList.add('aNO');nL.classList.add('aNI');}
+  else     {cL.classList.add('aPO');nR.classList.add('aPI');}
+  setTimeout(()=>{
+    cL.classList.remove('active','aNO','aPO');
+    cR.classList.remove('active','aNO','aPO');
+    nL.classList.remove('aNI','aPI');nL.classList.add('active');
+    nR.classList.remove('aNI','aPI');nR.classList.add('active');
+    cur=next;anim=false;updateNav();
+    if(cur===4){resizeCv();render();}
+  },800);
+}
+function goToPage(idx){
+  if(anim||idx===cur)return;
+  const d=idx>cur?1:-1;
+  function step(){if(cur===idx)return;goTo(d);setTimeout(step,820);}
+  step();
+}
+function goToIdx(){goToPage(1);}
+function updateNav(){
+  ['btn-prev','tb-prev'].forEach(id=>document.getElementById(id).disabled=cur===0);
+  ['btn-next','tb-next'].forEach(id=>document.getElementById(id).disabled=cur===TOTAL-1);
+  document.getElementById('pgInd').textContent=
+    cur===0?'Portada':`Pág ${cur*2-1}–${cur*2} de ${(TOTAL-1)*2}`;
+  document.getElementById('pb').style.width=(cur/(TOTAL-1)*100)+'%';
+}
+
+/* ── TOOLBAR ───────────────────────────────── */
+function tglDark(){
+  dark=!dark;document.body.classList.toggle('dark-mode',dark);
+  const b=document.getElementById('btn-dark');
+  b.textContent=dark?'☀️ Modo Claro':'🌙 Modo Oscuro';
+  b.classList.toggle('active',dark);
+}
+function tglSearch(){
+  const el=document.getElementById('searchOverlay');
+  el.classList.toggle('open');
+  if(el.classList.contains('open'))document.getElementById('searchInput').focus();
+}
+function tglNotes(){document.getElementById('notesPanel').classList.toggle('open');}
+function saveNotes(){try{localStorage.setItem('cuad-esp-notes',document.getElementById('notesArea').value);}catch(e){}}
+function loadNotes(){try{const n=localStorage.getItem('cuad-esp-notes');if(n)document.getElementById('notesArea').value=n;}catch(e){}}
+function tglTimer(){
+  const w=document.getElementById('timerWidget');
+  w.classList.toggle('visible');
+  if(w.classList.contains('visible')&&!tRun)startTimer();else stopTimer();
+}
+function startTimer(){tRun=true;tIval=setInterval(()=>{tSec++;const m=String(Math.floor(tSec/60)).padStart(2,'0'),s=String(tSec%60).padStart(2,'0');document.getElementById('timerDisp').textContent=m+':'+s;},1000);}
+function stopTimer(){tRun=false;clearInterval(tIval);}
+function resetTimer(){stopTimer();tSec=0;document.getElementById('timerDisp').textContent='00:00';startTimer();}
+function doShot(){html2canvas(document.getElementById('nb'),{scale:1.5}).then(c=>{const a=document.createElement('a');a.href=c.toDataURL('image/png');a.download='cuaderno-espejos.png';a.click();});}
+
+/* ── SEARCH ────────────────────────────────── */
+const SI=[
+  {t:'Naturaleza y geometría del espejo cóncavo',p:1,s:2},
+  {t:'Ley de reflexión y aproximación paraxial',p:1,s:2},
+  {t:'Vértice, eje óptico, foco y centro de curvatura',p:2,s:2},
+  {t:'Convención de signos cartesiana',p:2,s:2},
+  {t:'Ecuación de espejos 1/f = 1/do + 1/di',p:3,s:3},
+  {t:'Aumento lateral m = -di/do',p:3,s:3},
+  {t:'Potencia del espejo en dioptrías',p:3,s:3},
+  {t:'Trazado de los tres rayos canónicos',p:4,s:3},
+  {t:'Simulación interactiva trazado de rayos',p:'5-6',s:4},
+  {t:'Panel de control casos clásicos animación',p:'5-6',s:4},
+  {t:'Los 5 casos clásicos del espejo cóncavo',p:7,s:5},
+  {t:'Caso 1 objeto más allá del centro reducida',p:8,s:5},
+  {t:'Caso 2 objeto en el centro mismo tamaño',p:8,s:5},
+  {t:'Caso 3 objeto entre F y C proyector ampliada',p:8,s:5},
+  {t:'Caso 4 objeto en el foco imagen infinito faros',p:8,s:5},
+  {t:'Caso 5 imagen virtual aumentada derecha espejo dental',p:8,s:5},
+  {t:'Telescopios reflectores diseño newtoniano',p:9,s:6},
+  {t:'Hubble VLT JWST espejos astronómicos',p:9,s:6},
+  {t:'Espejos dentales oftalmoscopio medicina',p:10,s:6},
+  {t:'Hornos solares parabólicos Odeillo',p:10,s:6},
+  {t:'Faros reflectores haz paralelo caso 4',p:11,s:7},
+  {t:'Antenas parabólicas FAST radiotelescopios',p:11,s:7},
+  {t:'Autoevaluación preguntas respuestas',p:12,s:7},
+  {t:'Referencias bibliográficas óptica',p:12,s:7},
+];
+function doSearch(q){
+  const r=document.getElementById('searchResults');
+  if(!q.trim()){r.innerHTML='';return;}
+  const h=SI.filter(e=>e.t.toLowerCase().includes(q.toLowerCase()));
+  if(!h.length){r.innerHTML='<p style="color:#888;font-size:.84rem;padding:8px">Sin resultados.</p>';return;}
+  r.innerHTML=h.slice(0,8).map(e=>`<div class="sr" onclick="goToPage(${e.s});tglSearch()">${e.t}<div class="sr-pg">Página ${e.p}</div></div>`).join('');
+}
+
+/* ── QUIZ ──────────────────────────────────── */
+function checkQuiz(){
+  const ans={q1:'a',q2:'a'};
+  for(const[q,c]of Object.entries(ans)){
+    const sel=document.querySelector(`input[name="${q}"]:checked`);
+    const el=document.getElementById(`${q}-result`);
+    if(!sel){el.textContent='⚠️ Selecciona una respuesta.';el.style.color='#e67e22';continue;}
+    if(sel.value===c){el.textContent='✅ ¡Correcto!';el.style.color='#27ae60';}
+    else{el.textContent=`❌ Incorrecto. Correcta: (${c.toUpperCase()}).`;el.style.color='#c0392b';}
+  }
+}
+
+/* ── CHATBOT ───────────────────────────────── */
+function tglChat(){document.getElementById('chatPanel').classList.toggle('open');}
+const CR=[
+  "Un espejo cóncavo converge rayos paralelos en el foco F, a distancia f=R/2 del vértice. La ecuación clave es: 1/f = 1/dₒ + 1/dᵢ.",
+  "Imagen real cuando dᵢ > 0 (frente al espejo), siempre invertida. Imagen virtual cuando dᵢ < 0 (detrás del espejo), siempre derecha. El aumento m = -dᵢ/dₒ.",
+  "Los 5 casos: ① dₒ>2f → real reducida; ② dₒ=2f → real mismo tamaño; ③ f<dₒ<2f → real ampliada; ④ dₒ=f → imagen en infinito; ⑤ dₒ<f → virtual derecha ampliada.",
+  "El faro coloca la fuente exactamente en F (Caso 4), produciendo un haz paralelo visible a más de 30 millas náuticas.",
+  "El espejo dental opera en el Caso 5: el diente está entre F y V. La imagen virtual que ves es derecha y ampliada 2–3×, permitiendo detectar caries.",
+  "La aberración esférica ocurre porque los rayos alejados del eje convergen en un punto ligeramente distinto a F. Los espejos parabólicos la eliminan completamente.",
+];
+let cIdx=0;
+function sendChat(){
+  const inp=document.getElementById('chatInput'),body=document.getElementById('chatBody');
+  const txt=inp.value.trim();if(!txt)return;
+  body.innerHTML+=`<div class="msg msg-user">${txt}</div>`;inp.value='';
+  setTimeout(()=>{body.innerHTML+=`<div class="msg msg-ai">${CR[cIdx%CR.length]}</div>`;cIdx++;body.scrollTop=9e9;},600);
+  body.scrollTop=9e9;
+}
+
+/* ── SPINE ─────────────────────────────────── */
+function buildSpine(){
+  const sp=document.getElementById('spine');sp.innerHTML='';
+  for(let i=0;i<7;i++){
+    const r=document.createElement('div');r.className='ring';sp.appendChild(r);
+    if(i===3){const t=document.createElement('span');t.className='spine-title';t.textContent='Espejos · 2026';sp.appendChild(t);}
+  }
+}
+
+/* ══════════════════════════════════════════════════════
+   SIMULATION — physics & rendering identical to
+   espejos_concavos__8_.html reference file.
+   Uses var declarations + single currentDo + setInterval
+   exactly as in the tested working version.
+══════════════════════════════════════════════════════ */
+var f=5, do_=15, ho=4, zoom=1, currentDo=15;
+var ANIM_ID=null;
+
+function resizeCv(){
+  var cv=document.getElementById('cv');
+  if(!cv)return;
+  var wrap=cv.parentElement;
+  cv.width =Math.max(300,wrap.clientWidth-20);
+  cv.height=Math.max(260,wrap.clientHeight-20);
+  render();
+}
+
+function calcMirror(fv,dov,hov){
+  var eps=0.05;
+  if(Math.abs(dov-fv)<eps){
+    return{di:Infinity,hi:Infinity,A:Infinity,type:'inf',ori:'—',cn:4,
+      desc:'Objeto en el Foco (F)',
+      expl:'dₒ = f = '+fv.toFixed(1)+' u. Rayos reflejados salen paralelos → imagen en el infinito. Aplicación: faros, linternas.'};
+  }
+  var di=1/(1/fv-1/dov), A=-di/dov, hi=A*hov;
+  var type,ori;
+  if(di>0){type='real';ori=hi<0?'Invertida':'Derecha';}
+  else    {type='virtual';ori='Derecha';hi=Math.abs(hi);}
+  var C=2*fv,cn,desc,expl;
+  if     (dov>C+eps)            {cn=1;desc='dₒ > 2f — Más allá de C';   expl='Imagen entre F y C. REAL, INVERTIDA, más pequeña. Aplicación: telescopios, retrovisores.';}
+  else if(Math.abs(dov-C)<eps*5){cn=2;desc='dₒ = 2f — Objeto en C';     expl='Imagen en C. REAL, INVERTIDA, mismo tamaño (A=−1). Aplicación: odontología, copiadoras.';}
+  else if(dov>fv+eps&&dov<C-eps){cn=3;desc='f < dₒ < 2f — Entre F y C'; expl='Imagen más allá de C. REAL, INVERTIDA, más grande. Aplicación: proyectores.';}
+  else                          {cn=5;desc:'dₒ < f — Entre F y V';      expl='Imagen detrás del espejo. VIRTUAL, DERECHA, aumentada. Aplicación: espejo de maquillaje, dental.';}
+  return{di,hi,A,type,ori,cn,desc,expl};
+}
+
+function render(){
+  var cv=document.getElementById('cv');if(!cv)return;
+  var ctx=cv.getContext('2d');
+  var W=cv.width,H=cv.height;if(!W||!H)return;
+  var sc=28*zoom, ox=W*0.18, oy=H*0.50;
+  function px(u){return ox+u*sc;} function py(v){return oy-v*sc;}
+  var res=calcMirror(f,currentDo,ho);
+
+  // background
+  ctx.fillStyle='#0a1628';ctx.fillRect(0,0,W,H);
+  // virtual zone
+  ctx.fillStyle='rgba(120,90,220,0.07)';ctx.fillRect(0,0,ox,H);
+  // grid
+  ctx.strokeStyle='rgba(255,255,255,0.04)';ctx.lineWidth=1;
+  for(var gx=ox%sc;gx<W;gx+=sc){ctx.beginPath();ctx.moveTo(gx,0);ctx.lineTo(gx,H);ctx.stroke();}
+  for(var gy=oy%sc;gy<H;gy+=sc){ctx.beginPath();ctx.moveTo(0,gy);ctx.lineTo(W,gy);ctx.stroke();}
+  // axis
+  ctx.strokeStyle='rgba(255,255,255,0.18)';ctx.lineWidth=1.2;ctx.setLineDash([5,5]);
+  ctx.beginPath();ctx.moveTo(0,oy);ctx.lineTo(W,oy);ctx.stroke();ctx.setLineDash([]);
+  // mirror arc
+  var mh=Math.min(H*0.43,148);
+  ctx.beginPath();ctx.moveTo(ox,oy-mh);ctx.quadraticCurveTo(ox+38*zoom,oy,ox,oy+mh);
+  ctx.strokeStyle='#d4a017';ctx.lineWidth=5;ctx.shadowColor='#d4a017';ctx.shadowBlur=10;ctx.stroke();ctx.shadowBlur=0;
+  // hatching on back of mirror
+  ctx.strokeStyle='rgba(212,160,23,0.25)';ctx.lineWidth=1.5;
+  for(var hy=oy-mh;hy<oy+mh;hy+=14){
+    ctx.beginPath();ctx.moveTo(ox,hy);ctx.lineTo(ox-12,hy+12);ctx.stroke();
+  }
+  // notable points
+  function dot(x,y,lbl,col,r){
+    ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);
+    ctx.fillStyle=col;ctx.shadowColor=col;ctx.shadowBlur=12;ctx.fill();ctx.shadowBlur=0;
+    ctx.fillStyle=col;ctx.font='bold 13px Fira Code,monospace';ctx.fillText(lbl,x-5,y-r-4);
+  }
+  dot(px(0),oy,'V','#aaccdd',5);
+  dot(px(f),oy,'F','#ffcc44',7);
+  dot(px(2*f),oy,'C','#ff5566',7);
+  // object arrow
+  function arrow(x1,y1,x2,y2,col,lw){
+    ctx.strokeStyle=col;ctx.lineWidth=lw;ctx.shadowColor=col;ctx.shadowBlur=9;ctx.setLineDash([]);
+    ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();ctx.shadowBlur=0;
+    var a=Math.atan2(y2-y1,x2-x1),s=10;
+    ctx.fillStyle=col;ctx.shadowColor=col;ctx.shadowBlur=6;
+    ctx.beginPath();ctx.moveTo(x2,y2);
+    ctx.lineTo(x2-s*Math.cos(a-.4),y2-s*Math.sin(a-.4));
+    ctx.lineTo(x2-s*Math.cos(a+.4),y2-s*Math.sin(a+.4));
+    ctx.closePath();ctx.fill();ctx.shadowBlur=0;
+  }
+  function lbl(t,x,y,col,sz){ctx.fillStyle=col;ctx.font='bold '+sz+'px Fira Code,monospace';ctx.fillText(t,x,y);}
+  function tipA(x,y,tx,ty,col){
+    var a=Math.atan2(ty-y,tx-x),s=8;
+    ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(x,y);
+    ctx.lineTo(x-s*Math.cos(a-.4),y-s*Math.sin(a-.4));
+    ctx.lineTo(x-s*Math.cos(a+.4),y-s*Math.sin(a+.4));
+    ctx.closePath();ctx.fill();
+  }
+  arrow(px(currentDo),oy,px(currentDo),py(ho),'#ff6688',4);
+  lbl('OBJ',px(currentDo)+6,py(ho)-8,'#ff8899',12);
+
+  // ── RAYS ──
+  var vx=ox,vy=oy;
+  var objX=px(currentDo),objY=py(ho);
+
+  if(res.type==='inf'){
+    ctx.strokeStyle='#ffdd44';ctx.lineWidth=2.5;ctx.shadowColor='#ffdd44';ctx.shadowBlur=10;ctx.setLineDash([]);
+    ctx.beginPath();ctx.moveTo(objX,objY);ctx.lineTo(vx,vy);ctx.stroke();ctx.shadowBlur=0;
+    ctx.beginPath();ctx.moveTo(vx,vy);ctx.lineTo(W,vy);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(objX,objY);ctx.lineTo(vx,objY);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(vx,objY);ctx.lineTo(W,objY);ctx.stroke();
+    tipA(ox+60,oy,W,oy,'#ffdd44');tipA(ox+60,objY,W,objY,'#ffdd44');
+    ctx.fillStyle='#ffcc44';ctx.font='bold 16px Fira Code,monospace';
+    ctx.textAlign='right';ctx.fillText('∞',W-6,oy-6);ctx.textAlign='left';
+  } else {
+    var imgX=px(res.di);
+    var imgY=res.type==='real'?py(-Math.abs(res.hi)):py(Math.abs(res.hi));
+    // ray 1: parallel → F
+    ctx.strokeStyle='#ffdd44';ctx.lineWidth=2.5;ctx.shadowColor='#ffdd44';ctx.shadowBlur=10;ctx.setLineDash([]);
+    ctx.beginPath();ctx.moveTo(objX,objY);ctx.lineTo(vx,objY);ctx.stroke();ctx.shadowBlur=0;
+    tipA(objX+(vx-objX)*.55,objY,vx,objY,'#ffdd44');
+    if(res.type==='real'){
+      ctx.strokeStyle='#ffdd44';ctx.lineWidth=2.5;ctx.shadowColor='#ffdd44';ctx.shadowBlur=10;
+      ctx.beginPath();ctx.moveTo(vx,objY);ctx.lineTo(imgX,imgY);ctx.stroke();ctx.shadowBlur=0;
+      tipA(vx+(imgX-vx)*.5,objY+(imgY-objY)*.5,imgX,imgY,'#ffdd44');
+    } else {
+      var dx=vx-imgX,dy=vy-imgY,len=Math.sqrt(dx*dx+dy*dy)||1;
+      ctx.strokeStyle='#ffdd44';ctx.lineWidth=2.5;ctx.shadowColor='#ffdd44';ctx.shadowBlur=10;
+      ctx.beginPath();ctx.moveTo(vx,objY);ctx.lineTo(vx+dx/len*(W+60),objY+0);ctx.stroke();ctx.shadowBlur=0;
+      ctx.strokeStyle='#ffdd4477';ctx.lineWidth=1.5;ctx.setLineDash([5,4]);
+      ctx.beginPath();ctx.moveTo(vx,objY);ctx.lineTo(imgX,imgY);ctx.stroke();ctx.setLineDash([]);
+    }
+    // ray 2: through V
+    ctx.strokeStyle='#ffdd44';ctx.lineWidth=2.5;ctx.shadowColor='#ffdd44';ctx.shadowBlur=10;ctx.setLineDash([]);
+    ctx.beginPath();ctx.moveTo(objX,objY);ctx.lineTo(vx,vy);ctx.stroke();ctx.shadowBlur=0;
+    tipA(objX+(vx-objX)*.55,objY+(vy-objY)*.55,vx,vy,'#ffdd44');
+    if(res.type==='real'){
+      ctx.strokeStyle='#ffdd44';ctx.lineWidth=2.5;ctx.shadowColor='#ffdd44';ctx.shadowBlur=10;
+      ctx.beginPath();ctx.moveTo(vx,vy);ctx.lineTo(imgX,imgY);ctx.stroke();ctx.shadowBlur=0;
+      tipA(vx+(imgX-vx)*.5,vy+(imgY-vy)*.5,imgX,imgY,'#ffdd44');
+    } else {
+      ctx.strokeStyle='#ffdd44';ctx.lineWidth=2.5;ctx.shadowColor='#ffdd44';ctx.shadowBlur=10;
+      var ddx=vy-imgY,ddy=vx-imgX,ll=Math.sqrt(ddx*ddx+ddy*ddy)||1;
+      ctx.beginPath();ctx.moveTo(vx,vy);ctx.lineTo(vx+ddy/ll*(W+60),vy+ddx/ll*(H+60));ctx.stroke();ctx.shadowBlur=0;
+      ctx.strokeStyle='#ffdd4477';ctx.lineWidth=1.5;ctx.setLineDash([5,4]);
+      ctx.beginPath();ctx.moveTo(vx,vy);ctx.lineTo(imgX,imgY);ctx.stroke();ctx.setLineDash([]);
+    }
+    // image arrow
+    if(res.type==='real'){
+      arrow(imgX,oy,imgX,imgY,'#00d4ff',3);
+      lbl('IMG',imgX+5,imgY-8,'#00d4ff',10);
+    } else {
+      ctx.strokeStyle='#aa88ff';ctx.lineWidth=2.5;ctx.setLineDash([6,3]);
+      ctx.beginPath();ctx.moveTo(imgX,oy);ctx.lineTo(imgX,imgY);ctx.stroke();ctx.setLineDash([]);
+      lbl('IMG',imgX+5,imgY-8,'#aa88ff',10);
+      lbl('(virtual)',imgX+5,imgY+4,'#aa88ff',9);
+    }
+  }
+
+  updateUI(res);
+}
+
+function updateUI(res){
+  var fmt=function(v){return isFinite(v)?v.toFixed(2):'∞';};
+  document.getElementById('r-do').textContent=fmt(currentDo)+' u';
+  document.getElementById('r-di').textContent=fmt(res.di)+' u';
+  document.getElementById('r-ho').textContent=fmt(ho)+' u';
+  document.getElementById('r-hi').textContent=isFinite(res.hi)?fmt(Math.abs(res.hi))+' u':'∞';
+  document.getElementById('r-a').textContent=isFinite(res.A)?fmt(res.A):'∞';
+  document.getElementById('r-ori').textContent=res.ori;
+  var b=document.getElementById('tbadge');
+  if(res.type==='real')   {b.className='tbadge real';b.textContent='✦ IMAGEN REAL — INVERTIDA';}
+  else if(res.type==='virtual'){b.className='tbadge virtual';b.textContent='◈ IMAGEN VIRTUAL — DERECHA';}
+  else                   {b.className='tbadge inf';b.textContent='⟶ IMAGEN EN EL INFINITO';}
+  document.getElementById('explanation').innerHTML=
+    '<strong style="color:#00d4ff">Caso '+res.cn+': '+res.desc+'</strong><br>'+res.expl;
+  for(var i=1;i<=5;i++)document.getElementById('c'+i).classList.toggle('active',i===res.cn);
+}
+
+/* ── SLIDERS ──────────────────────────────── */
+document.getElementById('sf').addEventListener('input',function(e){
+  f=parseFloat(e.target.value);document.getElementById('vf').textContent=f.toFixed(1);render();});
+document.getElementById('sdo').addEventListener('input',function(e){
+  if(ANIM_ID===null){do_=parseFloat(e.target.value);currentDo=do_;
+    document.getElementById('vdo').textContent=currentDo.toFixed(1);render();}});
+document.getElementById('sho').addEventListener('input',function(e){
+  ho=parseFloat(e.target.value);document.getElementById('vho').textContent=ho.toFixed(1);render();});
+document.getElementById('szoom').addEventListener('input',function(e){
+  zoom=parseFloat(e.target.value);document.getElementById('vzoom').textContent=zoom.toFixed(1)+'×';render();});
+document.getElementById('sspeed').addEventListener('input',function(e){
+  document.getElementById('vspeed').textContent=e.target.value;});
+
+/* ── CASES ────────────────────────────────── */
+function setCase(n){
+  if(ANIM_ID!==null){clearInterval(ANIM_ID);ANIM_ID=null;}
+  document.getElementById('btn-play').textContent='▶ INICIAR  ∞ → V';
+  var C=2*f,doMap={1:C+4,2:C,3:f+(C-f)*.5,4:f,5:f*.45};
+  do_=doMap[n];currentDo=do_;
+  document.getElementById('sdo').value=do_;
+  document.getElementById('vdo').textContent=do_.toFixed(1);
+  render();
+}
+
+/* ── ANIMATION ────────────────────────────── */
+var animDo=40;
+function animPlay(){
+  if(ANIM_ID!==null)return;
+  if(animDo<=0.4)animDo=40;
+  document.getElementById('btn-play').textContent='▶ ANIMANDO...';
+  ANIM_ID=setInterval(function(){
+    var speed=parseInt(document.getElementById('sspeed').value)*.02;
+    animDo-=speed;if(animDo<0.35)animDo=0.35;
+    currentDo=animDo;
+    document.getElementById('sdo').value=animDo;
+    document.getElementById('vdo').textContent=animDo.toFixed(1);
+    render();
+    if(animDo<=0.35){clearInterval(ANIM_ID);ANIM_ID=null;
+      document.getElementById('btn-play').textContent='▶ INICIAR  ∞ → V';}
+  },40);
+}
+function animPause(){
+  if(ANIM_ID!==null){clearInterval(ANIM_ID);ANIM_ID=null;
+    document.getElementById('btn-play').textContent='▶ CONTINUAR';}
+}
+function animReset(){
+  if(ANIM_ID!==null){clearInterval(ANIM_ID);ANIM_ID=null;}
+  animDo=40;do_=15;currentDo=15;ho=4;f=5;zoom=1;
+  document.getElementById('sf').value=5;   document.getElementById('vf').textContent='5.0';
+  document.getElementById('sdo').value=15; document.getElementById('vdo').textContent='15.0';
+  document.getElementById('sho').value=4;  document.getElementById('vho').textContent='4.0';
+  document.getElementById('szoom').value=1;document.getElementById('vzoom').textContent='1.0×';
+  document.getElementById('btn-play').textContent='▶ INICIAR  ∞ → V';
+  render();
+}
+
+/* ── INIT ─────────────────────────────────── */
+window.addEventListener('DOMContentLoaded',()=>{
+  buildSpine();updateNav();loadNotes();
+  document.addEventListener('keydown',e=>{
+    if(e.key==='ArrowRight'||e.key==='ArrowDown')goTo(1);
+    if(e.key==='ArrowLeft' ||e.key==='ArrowUp')  goTo(-1);
+    if(e.key==='f'||e.key==='F')document.documentElement.requestFullscreen?.();
+    if(e.key==='Escape')document.getElementById('searchOverlay').classList.remove('open');
+  });
+  startTimer();
+  document.getElementById('timerWidget').classList.remove('visible');
+  window.addEventListener('resize',()=>{if(cur===4)resizeCv();});
+});
+</script>
+</body>
+</html>
